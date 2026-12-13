@@ -1372,6 +1372,116 @@
       margin-bottom: 14px;
     }
 
+
+    /* Bank Progress Banner & Quiz Bank Strip */
+    .bank-progress-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .bank-progress-card.all-done {
+      background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+      border: 2px solid var(--success-border);
+    }
+
+    .bank-progress-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .bank-progress-metrics {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .quiz-bank-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-secondary);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      margin-bottom: 10px;
+    }
+
+    .nav-cell.prac-correct {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .nav-cell.prac-wrong {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .nav-cell.prac-correct.current {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .nav-cell.prac-wrong.current {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .modal-extra {
+      margin: -6px 0 18px;
+    }
+
+    .modal-checkbox-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .modal-checkbox-box input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--danger);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-checkbox-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .modal-checkbox-hint {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-top: 3px;
+    }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -1532,6 +1642,7 @@
     <div class="modal-box">
       <h3 class="modal-title" id="modalTitle">確認操作</h3>
       <p class="modal-message" id="modalMessage"></p>
+      <div class="modal-extra hidden" id="modalExtra"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="modalCancelBtn">取消</button>
         <button type="button" class="btn btn-primary" id="modalConfirmBtn">確定</button>
@@ -1576,13 +1687,15 @@
       mistakeCategory: 'ALL',
       mistakeExpandedIds: new Set(),
       suppExpandedNums: new Set(),
-      examNavCollapsed: false
+      examNavCollapsed: false,
+      practiceNavCollapsed: false
     };
 
     const appEl = document.getElementById('app');
     const modalBackdrop = document.getElementById('modalBackdrop');
     const modalTitleEl = document.getElementById('modalTitle');
     const modalMessageEl = document.getElementById('modalMessage');
+    const modalExtraEl = document.getElementById('modalExtra');
     const modalCancelBtn = document.getElementById('modalCancelBtn');
     const modalConfirmBtn = document.getElementById('modalConfirmBtn');
     const toastEl = document.getElementById('toastEl');
@@ -1671,12 +1784,29 @@
       }, 2400);
     }
 
-    function openConfirmModal({ title, message, confirmText = '確定', cancelText = '取消', danger = false, onConfirm }) {
+    function openConfirmModal({ title, message, confirmText = '確定', cancelText = '取消', danger = false, checkboxOption = null, onConfirm }) {
       modalTitleEl.textContent = title;
       modalMessageEl.textContent = message;
       modalConfirmBtn.textContent = confirmText;
       modalCancelBtn.textContent = cancelText;
       modalConfirmBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+
+      if (checkboxOption) {
+        modalExtraEl.innerHTML = `
+          <label class="modal-checkbox-box" for="modalOptionCheckbox">
+            <input type="checkbox" id="modalOptionCheckbox" ${checkboxOption.defaultChecked ? 'checked' : ''}>
+            <span class="modal-checkbox-label">
+              ${escapeHtml(checkboxOption.label)}
+              ${checkboxOption.hint ? `<div class="modal-checkbox-hint">${escapeHtml(checkboxOption.hint)}</div>` : ''}
+            </span>
+          </label>
+        `;
+        modalExtraEl.classList.remove('hidden');
+      } else {
+        modalExtraEl.innerHTML = '';
+        modalExtraEl.classList.add('hidden');
+      }
+
       modalConfirmCallback = onConfirm;
       modalBackdrop.classList.add('open');
       modalConfirmBtn.focus();
@@ -1684,6 +1814,8 @@
 
     function closeModal() {
       modalBackdrop.classList.remove('open');
+      modalExtraEl.innerHTML = '';
+      modalExtraEl.classList.add('hidden');
       modalConfirmCallback = null;
     }
 
@@ -1693,8 +1825,10 @@
     });
     modalConfirmBtn.addEventListener('click', () => {
       const cb = modalConfirmCallback;
+      const checkboxEl = document.getElementById('modalOptionCheckbox');
+      const isChecked = checkboxEl ? Boolean(checkboxEl.checked) : false;
       closeModal();
-      if (typeof cb === 'function') cb();
+      if (typeof cb === 'function') cb(isChecked);
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && modalBackdrop.classList.contains('open')) {
@@ -1709,7 +1843,8 @@
       return {
         lastResult: null,
         history: [],
-        wrongQuestions: {}
+        wrongQuestions: {},
+        masteredIds: []
       };
     }
 
@@ -1718,10 +1853,13 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return getDefaultStore();
         const parsed = JSON.parse(raw);
+        const rawMastered = Array.isArray(parsed.masteredIds) ? parsed.masteredIds : [];
+        const uniqueMastered = Array.from(new Set(rawMastered.map(id => Number(id)).filter(n => Number.isFinite(n))));
         return {
           lastResult: parsed.lastResult || null,
           history: Array.isArray(parsed.history) ? parsed.history : [],
-          wrongQuestions: parsed.wrongQuestions && typeof parsed.wrongQuestions === 'object' ? parsed.wrongQuestions : {}
+          wrongQuestions: parsed.wrongQuestions && typeof parsed.wrongQuestions === 'object' ? parsed.wrongQuestions : {},
+          masteredIds: uniqueMastered
         };
       } catch (e) {
         return getDefaultStore();
@@ -1735,6 +1873,93 @@
         // Ignore quota/private-mode errors gracefully
       }
       updateNavBadges();
+    }
+
+    function getMasteredIdSet(store = null) {
+      const s = store || loadStore();
+      const set = new Set();
+      for (const id of (s.masteredIds || [])) {
+        const num = Number(id);
+        if (state.questionById.size === 0 || state.questionById.has(num)) {
+          set.add(num);
+        }
+      }
+      return set;
+    }
+
+    function markQuestionMastered(questionId) {
+      const numId = Number(questionId);
+      const store = loadStore();
+      const set = new Set(store.masteredIds || []);
+      if (!set.has(numId)) {
+        set.add(numId);
+        store.masteredIds = Array.from(set).sort((a, b) => a - b);
+        saveStore(store);
+      }
+    }
+
+    function getBankProgress() {
+      const allQuestions = (state.data && state.data.questions) || [];
+      const store = loadStore();
+      const masteredSet = getMasteredIdSet(store);
+      const totalBank = allQuestions.length;
+      const completedCount = masteredSet.size;
+      const remainingCount = Math.max(0, totalBank - completedCount);
+      const nextDrawCount = Math.min(50, remainingCount);
+      const domainRemaining = {};
+
+      for (const dq of DOMAIN_QUOTAS) {
+        domainRemaining[dq.key] = allQuestions.filter(
+          q => matchDomainQuota(q.category, dq) && !masteredSet.has(Number(q.id))
+        ).length;
+      }
+
+      return {
+        totalBank,
+        completedCount,
+        remainingCount,
+        nextDrawCount,
+        domainRemaining,
+        masteredSet
+      };
+    }
+
+    function resetMasteredProgress(alsoClearMistakes = false) {
+      const store = loadStore();
+      store.masteredIds = [];
+      if (alsoClearMistakes) {
+        store.wrongQuestions = {};
+        state.mistakeExpandedIds.clear();
+      }
+      saveStore(store);
+      showToast(alsoClearMistakes ? '已重置作答進度並一併清除錯題本' : '已重置 300 題作答進度（已保留錯題本）');
+    }
+
+    function openResetProgressModal() {
+      const store = loadStore();
+      const mistakeCount = Object.keys(store.wrongQuestions).length;
+      const bankProg = getBankProgress();
+      openConfirmModal({
+        title: '重置未答題庫進度？',
+        message: `目前已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題（剩餘未答 ${bankProg.remainingCount} 題）。\n重置後將會清除已答對紀錄，全部 ${bankProg.totalBank} 題重新納入未答題庫。`,
+        confirmText: '確定重置進度',
+        cancelText: '取消',
+        danger: true,
+        checkboxOption: {
+          label: `同時清除錯題本（目前共 ${mistakeCount} 題）`,
+          hint: '預設不勾選，未勾選時會保留您的錯題本紀錄。',
+          defaultChecked: false
+        },
+        onConfirm: (alsoClearMistakes) => {
+          resetMasteredProgress(alsoClearMistakes);
+          if (state.view === 'result') {
+            state.session = null;
+            state.view = 'home';
+          }
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
     }
 
     function recordWrongQuestion(questionId, selectedText, mode) {
@@ -1775,7 +2000,7 @@
       }
       state.mistakeExpandedIds.clear();
       updateNavBadges();
-      showToast('已清除本機所有暫存成績與錯題紀錄');
+      showToast('已清除本機所有暫存成績、進度與錯題紀錄');
     }
 
     function updateNavBadges() {
@@ -1791,7 +2016,7 @@
     }
 
     // ==============================
-    // Question Shuffling & Stratified Draw
+    // Question Shuffling & Stratified Draw (From Unanswered Pool)
     // ==============================
     function prepareShuffledQuestion(rawQ) {
       const entries = LETTERS.map((origLetter, idx) => ({
@@ -1826,7 +2051,8 @@
         correctIndex,
         correctLetter,
         userChoiceIndex: null,
-        locked: false
+        locked: false,
+        removedFromMistakes: false
       };
     }
 
@@ -1836,21 +2062,45 @@
 
     function drawStratifiedRound() {
       const allQuestions = state.data.questions || [];
+      const masteredSet = getMasteredIdSet();
+      const unansweredPool = allQuestions.filter(q => !masteredSet.has(Number(q.id)));
+
+      if (unansweredPool.length === 0) {
+        return [];
+      }
+
+      // If fewer than or equal to 50 unanswered questions remain, draw ALL remaining without padding
+      if (unansweredPool.length <= 50) {
+        return fisherYatesShuffle(unansweredPool).map(q => prepareShuffledQuestion(q));
+      }
+
+      const targetCount = 50;
       const selected = [];
       const usedIds = new Set();
 
+      // Step 1: Draw per domain quota (10 / 10 / 10 / 20) from unanswered pool
       for (const quota of DOMAIN_QUOTAS) {
-        const bucket = allQuestions.filter(q => matchDomainQuota(q.category, quota) && !usedIds.has(q.id));
-        const shuffledBucket = fisherYatesShuffle(bucket);
-        const picked = shuffledBucket.slice(0, quota.draw);
+        const bucket = unansweredPool.filter(q => matchDomainQuota(q.category, quota) && !usedIds.has(q.id));
+        const picked = fisherYatesShuffle(bucket).slice(0, quota.draw);
         for (const q of picked) {
           usedIds.add(q.id);
-          selected.push(prepareShuffledQuestion(q));
+          selected.push(q);
         }
       }
 
-      // Shuffle the 50 drawn questions so domains appear mixed like a real test
-      return fisherYatesShuffle(selected);
+      // Step 2: If any domain had fewer unanswered questions than its quota, top up to 50 from other domains' unanswered questions
+      const shortfall = targetCount - selected.length;
+      if (shortfall > 0) {
+        const leftover = unansweredPool.filter(q => !usedIds.has(q.id));
+        const extra = fisherYatesShuffle(leftover).slice(0, shortfall);
+        for (const q of extra) {
+          usedIds.add(q.id);
+          selected.push(q);
+        }
+      }
+
+      // Shuffle the final drawn questions and shuffle each question's A-D options
+      return fisherYatesShuffle(selected).map(q => prepareShuffledQuestion(q));
     }
 
     function drawWrongQuestionsRound() {
@@ -1860,6 +2110,20 @@
         .map(id => state.questionById.get(id))
         .filter(Boolean);
       return fisherYatesShuffle(pool).map(q => prepareShuffledQuestion(q));
+    }
+
+    function findNextUnansweredIndex(session) {
+      if (!session || !Array.isArray(session.questions)) return -1;
+      const qs = session.questions;
+      const total = qs.length;
+      const start = session.currentIndex;
+      for (let step = 1; step <= total; step++) {
+        const j = (start + step) % total;
+        if (qs[j].userChoiceIndex === null) {
+          return j;
+        }
+      }
+      return -1;
     }
 
     // ==============================
@@ -1875,10 +2139,16 @@
     function startPracticeMode(customQuestions = null, customLabel = null) {
       stopExamTimer();
       const questions = customQuestions || drawStratifiedRound();
+      if (questions.length === 0) {
+        showToast(customQuestions ? '目前沒有可重練的錯題' : '您已完成全部 300 題！可點擊重置進度重新開始');
+        if (!customQuestions) openResetProgressModal();
+        return;
+      }
+      const isMistake = Boolean(customQuestions);
       state.session = {
         mode: 'practice',
-        isMistakePractice: Boolean(customQuestions),
-        label: customLabel || '練習模式（50 題隨機抽題）',
+        isMistakePractice: isMistake,
+        label: customLabel || `練習模式（本輪 ${questions.length} 題）`,
         questions,
         currentIndex: 0,
         highestIndex: 0,
@@ -1888,6 +2158,7 @@
         reviewFilter: 'all',
         reviewIndex: 0
       };
+      state.practiceNavCollapsed = false;
       state.view = 'practice';
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1896,10 +2167,15 @@
     function startExamMode() {
       stopExamTimer();
       const questions = drawStratifiedRound();
+      if (questions.length === 0) {
+        showToast('您已完成全部 300 題！可點擊重置進度重新開始');
+        openResetProgressModal();
+        return;
+      }
       state.session = {
         mode: 'exam',
         isMistakePractice: false,
-        label: '模擬考試（50 題正式配比）',
+        label: `考試模式（本輪 ${questions.length} 題）`,
         questions,
         currentIndex: 0,
         startedAt: Date.now(),
@@ -1983,13 +2259,32 @@
       stopExamTimer();
       session.submitted = true;
 
-      // Save any wrong or unanswered questions into localStorage (without double-counting)
       for (const q of session.questions) {
-        const isCorrect = q.userChoiceIndex !== null && q.userChoiceIndex === q.correctIndex;
-        if (!isCorrect && !session.savedWrongIds.has(q.id)) {
-          const chosenText = q.userChoiceIndex !== null ? q.shuffledOptions[q.userChoiceIndex].text : '（未作答）';
-          recordWrongQuestion(q.id, chosenText, session.mode);
-          session.savedWrongIds.add(q.id);
+        const isAnswered = q.userChoiceIndex !== null;
+        const isCorrect = isAnswered && q.userChoiceIndex === q.correctIndex;
+
+        if (isCorrect) {
+          // Only correct answers leave the unanswered bank
+          markQuestionMastered(q.id);
+          if (session.isMistakePractice && !q.removedFromMistakes) {
+            removeWrongQuestion(q.id);
+            q.removedFromMistakes = true;
+          }
+        } else if (session.mode === 'exam') {
+          // Exam mode: both wrong and unanswered count as wrong and enter mistake bank (and stay in unanswered bank)
+          if (!session.savedWrongIds.has(q.id)) {
+            const chosenText = isAnswered ? q.shuffledOptions[q.userChoiceIndex].text : '（未作答）';
+            recordWrongQuestion(q.id, chosenText, 'exam');
+            session.savedWrongIds.add(q.id);
+          }
+        } else {
+          // Practice / Mistake Practice: answered-wrong was already recorded on click;
+          // unanswered questions when ending early remain untouched in unanswered bank (and remain in mistake bank if mistake practice)
+          if (isAnswered && !session.savedWrongIds.has(q.id)) {
+            const chosenText = q.shuffledOptions[q.userChoiceIndex].text;
+            recordWrongQuestion(q.id, chosenText, session.isMistakePractice ? 'mistake_practice' : 'practice');
+            session.savedWrongIds.add(q.id);
+          }
         }
       }
 
@@ -1998,7 +2293,6 @@
       session.reviewFilter = 'all';
       session.reviewIndex = 0;
 
-      // Only overwrite "最近一次成績" for standard 50-question Practice/Exam rounds (or save all rounds cleanly)
       saveRoundResult(result);
 
       state.view = 'result';
@@ -2013,11 +2307,30 @@
     function navigateTo(targetView) {
       if (!state.data && targetView !== 'home') return;
       if (isMidActiveQuiz()) {
+        const session = state.session;
+        const total = session.questions.length;
+        const answeredCount = session.questions.filter(item => item.userChoiceIndex !== null).length;
+        const unansweredCount = total - answeredCount;
+
+        let title = '離開目前作答？';
+        let message = '';
+
+        if (session.mode === 'exam') {
+          title = unansweredCount > 0 ? `離開考試？（尚有 ${unansweredCount} 題未答）` : '尚未交卷，確定離開考試？';
+          message = `本輪共 ${total} 題，目前已答 ${answeredCount} 題、剩餘未答 ${unansweredCount} 題。\n中途離開不會交卷計分，本次所有題目皆會留在未答題庫。確定要離開嗎？`;
+        } else if (session.isMistakePractice) {
+          title = unansweredCount > 0 ? `離開錯題重練？（尚有 ${unansweredCount} 題未答）` : '離開錯題重練？';
+          message = `本次重練共 ${total} 題，目前已答 ${answeredCount} 題、剩餘未答 ${unansweredCount} 題。\n已答對的題目已自動移出錯題本並計入完成進度；尚未作答的題目會繼續保留在錯題本與未答題庫中。確定要離開嗎？`;
+        } else {
+          title = unansweredCount > 0 ? `離開練習模式？（尚有 ${unansweredCount} 題未答）` : '離開練習模式？';
+          message = `本輪共 ${total} 題，目前已答 ${answeredCount} 題、剩餘未答 ${unansweredCount} 題。\n已答對的題目已計入完成進度；尚未作答與答錯的題目會留在未答題庫，下一輪可再抽到。確定要離開嗎？`;
+        }
+
         openConfirmModal({
-          title: '離開目前作答？',
-          message: '您目前正在作答中，離開後本次尚未完成的作答進度將不會保留。確定要離開嗎？',
+          title,
+          message,
           confirmText: '確定離開',
-          cancelText: '繼續作答',
+          cancelText: '返回作答',
           danger: true,
           onConfirm: () => {
             stopExamTimer();
@@ -2072,13 +2385,22 @@
       `;
     }
 
-    function renderFeedbackPanel(q) {
+    function renderFeedbackPanel(q, isMistakePractice = false) {
       const isUnanswered = q.userChoiceIndex === null;
       const isCorrect = !isUnanswered && q.userChoiceIndex === q.correctIndex;
       const bannerClass = isCorrect ? 'correct' : (isUnanswered ? 'unanswered' : 'wrong');
-      const bannerText = isCorrect
-        ? '✓ 答對了！'
-        : (isUnanswered ? '⚠ 本題未作答' : '✕ 答錯了');
+      let bannerText = '';
+      if (isCorrect) {
+        bannerText = isMistakePractice
+          ? '✓ 答對了！已自動移出錯題本並計入完成進度'
+          : '✓ 答對了！已計入完成進度';
+      } else if (isUnanswered) {
+        bannerText = '⚠ 本題未作答（仍留在未答題庫）';
+      } else {
+        bannerText = isMistakePractice
+          ? '✕ 答錯了（仍留在錯題本，累計錯誤 +1）'
+          : '✕ 答錯了（已加入錯題本，仍留在未答題庫）';
+      }
 
       const correctOpt = q.shuffledOptions[q.correctIndex];
       const userOpt = !isUnanswered ? q.shuffledOptions[q.userChoiceIndex] : null;
@@ -2163,19 +2485,24 @@
     function renderHome() {
       const data = state.data;
       const store = loadStore();
-      const totalQuestions = data.questions.length;
+      const bankProg = getBankProgress();
+      const totalQuestions = bankProg.totalBank;
       const mistakeCount = Object.keys(store.wrongQuestions).length;
       const last = store.lastResult;
+      const allCompleted = bankProg.remainingCount === 0;
+      const bankPct = totalQuestions > 0 ? Math.round((bankProg.completedCount / totalQuestions) * 100) : 0;
 
-      // Compute domain counts directly from questions array
+      // Compute domain counts & remaining unanswered directly from questions array
       const domainRowsHtml = DOMAIN_QUOTAS.map(dq => {
         const bankCount = data.questions.filter(q => matchDomainQuota(q.category, dq)).length;
+        const remCount = bankProg.domainRemaining[dq.key] ?? 0;
         return `
           <div class="domain-item">
             <div class="domain-name">${escapeHtml(dq.key)}</div>
             <div class="domain-counts">
               <span class="pill pill-slate">題庫 ${bankCount} 題</span>
-              <span class="pill pill-blue">每輪抽 ${dq.draw} 題</span>
+              <span class="pill ${remCount === 0 ? 'pill-green' : 'pill-amber'}">剩餘未答 ${remCount} 題</span>
+              <span class="pill pill-blue">配比 ${dq.draw} 題</span>
             </div>
           </div>
         `;
@@ -2222,19 +2549,60 @@
         `;
       }
 
+      const progressBannerHtml = allCompleted
+        ? `
+          <section class="bank-progress-card all-done" aria-label="全題庫完成狀態">
+            <div class="bank-progress-head">
+              <div>
+                <div style="font-size: 19px; font-weight: 900; color: var(--success);">🎉 恭喜！已完成全部 ${totalQuestions} 題！</div>
+                <div class="bank-progress-metrics" style="margin-top: 6px;">
+                  <span class="pill pill-green">已完成 ${bankProg.completedCount} / ${totalQuestions} 題</span>
+                  <span class="pill pill-green">剩餘未答 0 題</span>
+                  <span class="pill pill-slate">本輪抽 0 題</span>
+                </div>
+              </div>
+              <button type="button" class="btn btn-success" id="resetProgressBannerBtn">重置進度，重新開始</button>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: 100%; background: var(--success);"></div>
+            </div>
+          </section>
+        `
+        : `
+          <section class="bank-progress-card" aria-label="未答題庫整體進度">
+            <div class="bank-progress-head">
+              <div class="bank-progress-metrics">
+                <span style="font-size: 16px;">未答題庫進度</span>
+                <span class="pill pill-blue">已完成 ${bankProg.completedCount} / ${totalQuestions} 題（${bankPct}%）</span>
+                <span class="pill pill-amber">剩餘未答 ${bankProg.remainingCount} 題</span>
+                <span class="pill pill-indigo">本輪抽 ${bankProg.nextDrawCount} 題</span>
+              </div>
+              ${bankProg.completedCount > 0 ? `<button type="button" class="btn btn-secondary btn-sm" id="resetProgressBannerBtn">重置進度</button>` : ''}
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: ${bankPct}%;"></div>
+            </div>
+            <div class="muted" style="font-size: 12.5px; margin-top: 8px;">
+              練習模式與考試模式共用未答題庫進度：僅「答對」過的題目會移出未答題庫；答錯或未答的題目下一輪仍會被抽到。${bankProg.remainingCount < 50 ? `（目前剩餘未答不足 50 題，本輪將直接出完剩下的全部 ${bankProg.remainingCount} 題）` : ''}
+            </div>
+          </section>
+        `;
+
       appEl.innerHTML = `
         <section class="hero">
           <div class="hero-tag">純靜態題庫網站・免登入・本機紀錄</div>
           <h1>${escapeHtml((data.exam_info && data.exam_info.exam_name) || '資策會人工智慧工程素養認證 (AIELC)')}</h1>
-          <p>完整收錄 ${totalQuestions} 題單選題詳解與重點複習筆記。每次作答依正式配比隨機抽 50 題並打亂 A–D 選項順序，徹底避免背答案位置。</p>
+          <p>完整收錄 ${totalQuestions} 題單選題詳解與重點複習筆記。從未答題庫依正式配比隨機抽題並打亂 A–D 選項順序，徹底避免背答案位置。</p>
           <div class="hero-pills">
-            <span class="hero-pill">題庫總數：${totalQuestions} 題</span>
-            <span class="hero-pill">每輪抽題：50 題（10/10/10/20）</span>
+            <span class="hero-pill">已完成：${bankProg.completedCount} / ${totalQuestions} 題</span>
+            <span class="hero-pill">剩餘未答：${bankProg.remainingCount} 題</span>
+            <span class="hero-pill">本輪抽：${bankProg.nextDrawCount} 題</span>
             <span class="hero-pill">及格標準：70 / 100 分</span>
             ${data.exam_info && data.exam_info.actual_exam && data.exam_info.actual_exam.duration_minutes ? `<span class="hero-pill">正式測驗：${escapeHtml(data.exam_info.actual_exam.duration_minutes)} 分鐘</span>` : ''}
-            <span class="hero-pill">選項自動隨機打亂</span>
           </div>
         </section>
+
+        ${progressBannerHtml}
 
         <section class="mode-grid" aria-label="選擇作答模式">
           <div class="mode-card practice-accent">
@@ -2244,13 +2612,15 @@
                 <span class="mode-chip blue">即時回饋・邊做邊學</span>
               </div>
               <ul class="mode-features">
-                <li>隨機抽取 <strong>50 題</strong>（倫理 10／Python 10／理論 10／應用 20），不重複。</li>
+                <li>從未答題庫抽取 <strong>${bankProg.nextDrawCount} 題</strong>（盡量維持 10／10／10／20 配比，不重複已答對題目）。</li>
                 <li>點選選項後<strong>立即顯示對錯</strong>、正確答案、詳細解析與關鍵觀念。</li>
-                <li>已作答題目鎖定不可修改，可切回前面複習看過的題目與解析。</li>
-                <li>50 題完成後統計總答對率與各範疇正確率，答錯自動加入錯題本。</li>
+                <li>支援<strong>題號導覽格</strong>與<strong>跳到下一題未答</strong>；已作答題目鎖定不可修改。</li>
+                <li>答對即計入已完成進度；答錯自動加入錯題本並留在未答題庫。</li>
               </ul>
             </div>
-            <button type="button" class="btn btn-primary btn-block" id="startPracticeBtn">開始練習模式（50 題）</button>
+            <button type="button" class="btn btn-primary btn-block" id="startPracticeBtn" ${allCompleted ? 'disabled' : ''}>
+              ${allCompleted ? '已完成全部 300 題（請先重置進度）' : `開始練習模式（本輪抽 ${bankProg.nextDrawCount} 題）`}
+            </button>
           </div>
 
           <div class="mode-card exam-accent">
@@ -2260,13 +2630,15 @@
                 <span class="mode-chip indigo">擬真測驗・交卷後揭曉</span>
               </div>
               <ul class="mode-features">
-                <li>隨機抽取 <strong>50 題</strong>（滿分 100 分，每題 2 分，<strong>70 分合格</strong>）。</li>
+                <li>從未答題庫抽取 <strong>${bankProg.nextDrawCount} 題</strong>（滿分 100 分，<strong>70 分合格</strong>）。</li>
                 <li>作答期間<strong>不顯示對錯、不揭露解答與解析</strong>，交卷前可隨時改答案。</li>
-                <li>支援<strong>上一題／下一題</strong>與 <strong>1–50 題號導覽格</strong>，快速跳題與檢視漏答。</li>
-                <li>交卷後批改總分、各範疇正確率，並提供完整<strong>逐題檢討</strong>。</li>
+                <li>支援<strong>上一題／下一題</strong>、<strong>題號導覽格</strong>與<strong>跳到下一題未答</strong>。</li>
+                <li>交卷後批改總分、各範疇正確率，並提供完整<strong>逐題檢討</strong>與篩選。</li>
               </ul>
             </div>
-            <button type="button" class="btn btn-exam btn-block" id="startExamBtn">開始考試模式（50 題）</button>
+            <button type="button" class="btn btn-exam btn-block" id="startExamBtn" ${allCompleted ? 'disabled' : ''}>
+              ${allCompleted ? '已完成全部 300 題（請先重置進度）' : `開始考試模式（本輪抽 ${bankProg.nextDrawCount} 題）`}
+            </button>
           </div>
         </section>
 
@@ -2299,12 +2671,13 @@
                   <span class="pill ${mistakeCount > 0 ? 'pill-red' : 'pill-green'}">已累積 ${mistakeCount} 題</span>
                 </div>
                 <div style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">
-                  所有錯題與成績僅儲存在您的瀏覽器本機，不會上傳至任何伺服器。
+                  所有錯題、未答進度與成績僅儲存在您的瀏覽器本機，不會上傳至任何伺服器。
                 </div>
               </div>
 
               <div class="storage-actions">
                 <button type="button" class="btn btn-secondary" id="openMistakesHomeBtn" style="flex: 1;">查看錯題本</button>
+                <button type="button" class="btn btn-secondary" id="resetProgressHomeBtn">重置進度</button>
                 <button type="button" class="btn btn-danger-outline" id="clearStorageBtn">清除暫存</button>
               </div>
             </div>
@@ -2324,10 +2697,15 @@
       document.getElementById('startExamBtn').addEventListener('click', () => startExamMode());
       document.getElementById('openMistakesHomeBtn').addEventListener('click', () => navigateTo('mistakes'));
       document.getElementById('openStudyHomeBtn').addEventListener('click', () => navigateTo('study'));
+      document.getElementById('resetProgressHomeBtn').addEventListener('click', openResetProgressModal);
+      const resetBannerBtn = document.getElementById('resetProgressBannerBtn');
+      if (resetBannerBtn) {
+        resetBannerBtn.addEventListener('click', openResetProgressModal);
+      }
       document.getElementById('clearStorageBtn').addEventListener('click', () => {
         openConfirmModal({
           title: '清除本機暫存資料？',
-          message: '這將會刪除瀏覽器 localStorage 中的「最近一次成績」、「歷史紀錄」與「所有錯題本紀錄」，此操作無法復原。確定要清除嗎？',
+          message: '這將會刪除瀏覽器 localStorage 中的「最近一次成績」、「歷史紀錄」、「300 題已完成進度」與「所有錯題本紀錄」，此操作無法復原。確定要清除嗎？',
           confirmText: '確定清除',
           cancelText: '取消',
           danger: true,
@@ -2344,14 +2722,12 @@
       const total = session.questions.length;
       const idx = session.currentIndex;
       const q = session.questions[idx];
-      const answeredCount = session.questions.filter(item => item.locked).length;
-      const pct = Math.round(((idx + 1) / total) * 100);
-      const isLast = idx === total - 1;
-      const allAnswered = answeredCount === total;
-
-      // Find first unanswered index for quick return button when reviewing previous questions
-      const frontierIdx = session.questions.findIndex(item => !item.locked);
-      const showReturnBtn = frontierIdx !== -1 && frontierIdx !== idx && idx < frontierIdx;
+      const answeredCount = session.questions.filter(item => item.userChoiceIndex !== null).length;
+      const unansweredCount = total - answeredCount;
+      const pct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
+      const bankProg = getBankProgress();
+      const nextUnansweredIdx = findNextUnansweredIndex(session);
+      const isMistake = Boolean(session.isMistakePractice);
 
       const optionsHtml = q.shuffledOptions.map((opt, optIdx) => {
         let cls = 'option-btn';
@@ -2378,55 +2754,107 @@
         `;
       }).join('');
 
+      const navCellsHtml = session.questions.map((item, i) => {
+        const isAnswered = item.userChoiceIndex !== null;
+        const isCorrect = isAnswered && item.userChoiceIndex === item.correctIndex;
+        const isCurrent = i === idx;
+        let cls = 'nav-cell';
+        if (isAnswered) cls += isCorrect ? ' prac-correct' : ' prac-wrong';
+        if (isCurrent) cls += ' current';
+        const statusLabel = isAnswered ? (isCorrect ? '已作答，答對' : '已作答，答錯') : '未作答';
+        return `<button type="button" class="${cls}" data-jump-index="${i}" aria-label="第 ${i + 1} 題，${statusLabel}${isCurrent ? '，目前題目' : ''}">${i + 1}</button>`;
+      }).join('');
+
+      const answeredCorrectCount = session.questions.filter(item => item.userChoiceIndex !== null && item.userChoiceIndex === item.correctIndex).length;
+      const answeredWrongCount = answeredCount - answeredCorrectCount;
+
       appEl.innerHTML = `
         <div class="quiz-topbar">
           <div class="quiz-topbar-row">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <span class="pill pill-blue">${escapeHtml(session.label)}</span>
+              <span class="pill ${isMistake ? 'pill-red' : 'pill-blue'}">${escapeHtml(session.label)}</span>
               <span class="progress-counter">${idx + 1} / ${total}</span>
             </div>
-            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <span class="muted" style="font-size: 14px;">已完成 ${answeredCount} / ${total} 題</span>
-              ${showReturnBtn ? `<button type="button" class="btn btn-secondary btn-sm" id="jumpFrontierBtn">回到第 ${frontierIdx + 1} 題作答</button>` : ''}
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px;">
+              <span class="pill pill-slate">已答 ${answeredCount} / ${total}</span>
+              <span class="pill ${unansweredCount === 0 ? 'pill-green' : 'pill-amber'}">剩餘未答 ${unansweredCount} 題</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="jumpNextUnansweredBtn" ${unansweredCount === 0 ? 'disabled' : ''}>
+                ${unansweredCount === 0 ? '✓ 已全部作答' : '跳到下一題未答 →'}
+              </button>
             </div>
           </div>
+
+          <div class="quiz-bank-strip">
+            <span>全題庫進度：<strong>已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題</strong> ｜ <strong>剩餘未答 ${bankProg.remainingCount} 題</strong> ｜ <strong>本輪抽 ${total} 題</strong></span>
+            ${isMistake ? `<span>錯題本目前剩餘：<strong>${Object.keys(loadStore().wrongQuestions).length} 題</strong></span>` : ''}
+          </div>
+
           <div class="progress-track">
             <div class="progress-fill" style="width: ${pct}%;"></div>
           </div>
         </div>
 
-        <article class="card">
-          <div class="question-meta">
-            <span class="pill pill-blue">${escapeHtml(q.category)}</span>
-            <span class="pill pill-slate">${escapeHtml(q.subcategory)}</span>
-            <span class="pill ${getDifficultyPillClass(q.difficulty)}">難度：${escapeHtml(q.difficulty)}</span>
-            <span class="pill pill-slate">題庫 #${q.id}</span>
-            ${q.locked ? '<span class="pill pill-slate">已鎖定作答</span>' : ''}
-          </div>
-
-          ${renderQuestionHtml(q.question)}
-
-          <div class="options-list" role="group" aria-label="選項清單">
-            ${optionsHtml}
-          </div>
-
-          ${q.locked ? renderFeedbackPanel(q) : ''}
-
-          <div class="quiz-actions">
-            <div class="quiz-actions-group">
-              <button type="button" class="btn btn-secondary" id="prevPracticeBtn" ${idx === 0 ? 'disabled' : ''}>← 上一題</button>
+        <div class="exam-layout">
+          <article class="card">
+            <div class="question-meta">
+              <span class="pill pill-blue">${escapeHtml(q.category)}</span>
+              <span class="pill pill-slate">${escapeHtml(q.subcategory)}</span>
+              <span class="pill ${getDifficultyPillClass(q.difficulty)}">難度：${escapeHtml(q.difficulty)}</span>
+              <span class="pill pill-slate">題庫 #${q.id}</span>
+              ${q.locked ? '<span class="pill pill-slate">已鎖定作答</span>' : ''}
+              ${q.removedFromMistakes ? '<span class="pill pill-green">✓ 已移出錯題本</span>' : ''}
             </div>
-            <div class="quiz-actions-group right">
-              ${isLast
-                ? `<button type="button" class="btn btn-success" id="finishPracticeBtn" ${!q.locked ? 'disabled' : ''}>${allAnswered ? '完成並查看成績 →' : '請先完成本題'}</button>`
-                : `<button type="button" class="btn btn-primary" id="nextPracticeBtn" ${!q.locked ? 'disabled' : ''}>${q.locked ? '下一題 →' : '請先選擇答案'}</button>`
-              }
+
+            ${renderQuestionHtml(q.question)}
+
+            <div class="options-list" role="group" aria-label="選項清單">
+              ${optionsHtml}
             </div>
-          </div>
-        </article>
+
+            ${q.locked ? renderFeedbackPanel(q, isMistake) : ''}
+
+            <div class="quiz-actions">
+              <div class="quiz-actions-group">
+                <button type="button" class="btn btn-secondary" id="prevPracticeBtn" ${idx === 0 ? 'disabled' : ''}>← 上一題</button>
+                <button type="button" class="btn btn-primary" id="nextPracticeBtn" ${idx === total - 1 ? 'disabled' : ''}>下一題 →</button>
+              </div>
+              <div class="quiz-actions-group right">
+                <button type="button" class="btn ${unansweredCount === 0 ? 'btn-success' : 'btn-secondary'}" id="finishPracticeMainBtn">
+                  ${unansweredCount === 0 ? '完成並查看成績 →' : '結束並查看結果'}
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <aside class="card nav-panel" aria-label="題號導覽格">
+            <div class="nav-panel-header">
+              <h2 class="nav-panel-title">題號導覽（${answeredCount} / ${total}）</h2>
+              <button type="button" class="btn btn-secondary btn-sm" id="togglePracticeNavBtn">
+                ${state.practiceNavCollapsed ? '展開題號格 ▾' : '收合 ▴'}
+              </button>
+            </div>
+
+            <div id="practiceNavBody" class="${state.practiceNavCollapsed ? 'hidden' : ''}">
+              <div class="nav-legend">
+                <span class="legend-item"><span class="legend-dot dot-current"></span>目前題目</span>
+                <span class="legend-item"><span class="legend-dot dot-correct"></span>已答對 (${answeredCorrectCount})</span>
+                <span class="legend-item"><span class="legend-dot dot-wrong"></span>已答錯 (${answeredWrongCount})</span>
+                <span class="legend-item"><span class="legend-dot dot-unanswered"></span>未作答 (${unansweredCount})</span>
+              </div>
+
+              <div class="nav-grid">
+                ${navCellsHtml}
+              </div>
+
+              <button type="button" class="btn ${unansweredCount === 0 ? 'btn-success' : 'btn-primary'} btn-block" id="finishPracticeSideBtn">
+                ${unansweredCount === 0 ? '完成並查看成績' : `查看結果（剩餘未答 ${unansweredCount} 題）`}
+              </button>
+            </div>
+          </aside>
+        </div>
       `;
 
-      // Bind option click (Practice mode: immediate feedback & lock)
+      // Bind option click (Practice / Mistake Practice: immediate feedback & lock)
       if (!q.locked) {
         appEl.querySelectorAll('.option-btn').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -2436,55 +2864,95 @@
             q.locked = true;
             if (idx > session.highestIndex) session.highestIndex = idx;
 
-            if (chosenIdx !== q.correctIndex && !session.savedWrongIds.has(q.id)) {
-              recordWrongQuestion(q.id, q.shuffledOptions[chosenIdx].text, 'practice');
-              session.savedWrongIds.add(q.id);
+            if (chosenIdx === q.correctIndex) {
+              // Immediately mark mastered (removed from unanswered bank)
+              markQuestionMastered(q.id);
+              if (session.isMistakePractice) {
+                // Immediately remove from mistake bank and sync localStorage + nav badge
+                removeWrongQuestion(q.id);
+                q.removedFromMistakes = true;
+                showToast(`✓ 答對！題庫 #${q.id} 已自動移出錯題本`);
+              }
+            } else {
+              // Wrong: record/increment in mistake bank, keep in unanswered bank
+              if (!session.savedWrongIds.has(q.id)) {
+                recordWrongQuestion(
+                  q.id,
+                  q.shuffledOptions[chosenIdx].text,
+                  session.isMistakePractice ? 'mistake_practice' : 'practice'
+                );
+                session.savedWrongIds.add(q.id);
+              }
             }
             render();
           });
         });
       }
 
-      const prevBtn = document.getElementById('prevPracticeBtn');
-      if (prevBtn) {
-        prevBtn.addEventListener('click', () => {
-          if (session.currentIndex > 0) {
-            session.currentIndex -= 1;
-            render();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('prevPracticeBtn').addEventListener('click', () => {
+        if (session.currentIndex > 0) {
+          session.currentIndex -= 1;
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      document.getElementById('nextPracticeBtn').addEventListener('click', () => {
+        if (session.currentIndex < total - 1) {
+          session.currentIndex += 1;
+          if (session.currentIndex > session.highestIndex) {
+            session.highestIndex = session.currentIndex;
           }
-        });
-      }
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
 
-      const nextBtn = document.getElementById('nextPracticeBtn');
-      if (nextBtn) {
-        nextBtn.addEventListener('click', () => {
-          if (q.locked && session.currentIndex < total - 1) {
-            session.currentIndex += 1;
-            if (session.currentIndex > session.highestIndex) {
-              session.highestIndex = session.currentIndex;
-            }
-            render();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
-        });
-      }
+      document.getElementById('jumpNextUnansweredBtn').addEventListener('click', () => {
+        if (nextUnansweredIdx === -1) return;
+        if (nextUnansweredIdx === session.currentIndex) {
+          showToast('目前這題就是最後一題未作答題目！');
+          return;
+        }
+        session.currentIndex = nextUnansweredIdx;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
 
-      const finishBtn = document.getElementById('finishPracticeBtn');
-      if (finishBtn) {
-        finishBtn.addEventListener('click', () => {
-          if (q.locked) finalizeSession();
-        });
-      }
-
-      const jumpFrontierBtn = document.getElementById('jumpFrontierBtn');
-      if (jumpFrontierBtn) {
-        jumpFrontierBtn.addEventListener('click', () => {
-          session.currentIndex = frontierIdx;
+      appEl.querySelectorAll('.nav-cell').forEach(cell => {
+        cell.addEventListener('click', () => {
+          const targetIdx = Number(cell.getAttribute('data-jump-index'));
+          session.currentIndex = targetIdx;
           render();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         });
-      }
+      });
+
+      document.getElementById('togglePracticeNavBtn').addEventListener('click', () => {
+        state.practiceNavCollapsed = !state.practiceNavCollapsed;
+        render();
+      });
+
+      const handleFinishPracticeClick = () => {
+        const remaining = session.questions.filter(item => item.userChoiceIndex === null).length;
+        if (remaining > 0) {
+          openConfirmModal({
+            title: `尚有 ${remaining} 題未作答`,
+            message: isMistake
+              ? `本次錯題重練還有 ${remaining} 題尚未作答（已答 ${total - remaining} / ${total} 題）。\n還沒作答的題目會保留在錯題本與未答題庫中，不會被移除。確定要結束並查看結果嗎？`
+              : `本輪練習還有 ${remaining} 題尚未作答（已答 ${total - remaining} / ${total} 題）。\n還沒作答的題目會留在未答題庫，下一輪仍可抽到。確定要結束並查看結果嗎？`,
+            confirmText: '仍然交卷',
+            cancelText: '返回作答',
+            danger: true,
+            onConfirm: finalizeSession
+          });
+        } else {
+          finalizeSession();
+        }
+      };
+
+      document.getElementById('finishPracticeMainBtn').addEventListener('click', handleFinishPracticeClick);
+      document.getElementById('finishPracticeSideBtn').addEventListener('click', handleFinishPracticeClick);
     }
 
     function renderExam() {
@@ -2494,7 +2962,9 @@
       const q = session.questions[idx];
       const answeredCount = session.questions.filter(item => item.userChoiceIndex !== null).length;
       const unansweredCount = total - answeredCount;
-      const pct = Math.round((answeredCount / total) * 100);
+      const pct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
+      const bankProg = getBankProgress();
+      const nextUnansweredIdx = findNextUnansweredIndex(session);
 
       // STRICT ZERO-LEAK: Only render option letter, option text, and whether user selected it.
       // NEVER render correctness, answer key, or explanation before session.submitted === true.
@@ -2525,11 +2995,21 @@
               <span class="pill pill-indigo">考試模式</span>
               <span class="progress-counter">${idx + 1} / ${total}</span>
             </div>
-            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px;">
-              <span class="muted">已作答 <strong>${answeredCount}</strong> / ${total}（未答 ${unansweredCount}）</span>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px;">
+              <span class="pill pill-slate">已答 ${answeredCount} / ${total}</span>
+              <span class="pill ${unansweredCount === 0 ? 'pill-green' : 'pill-amber'}">剩餘未答 ${unansweredCount} 題</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="jumpNextUnansweredBtn" ${unansweredCount === 0 ? 'disabled' : ''}>
+                ${unansweredCount === 0 ? '✓ 已全部作答' : '跳到下一題未答 →'}
+              </button>
               <span class="pill pill-slate">已用時間 <span id="examTimerText">${formatDuration(session.elapsedSeconds)}</span></span>
             </div>
           </div>
+
+          <div class="quiz-bank-strip">
+            <span>全題庫進度：<strong>已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題</strong> ｜ <strong>剩餘未答 ${bankProg.remainingCount} 題</strong> ｜ <strong>本輪抽 ${total} 題</strong></span>
+            <span>交卷後才公布解答與計入進度</span>
+          </div>
+
           <div class="progress-track">
             <div class="progress-fill" style="width: ${pct}%;"></div>
           </div>
@@ -2561,7 +3041,7 @@
             </div>
           </article>
 
-          <aside class="card nav-panel" aria-label="1 至 50 題號導覽格">
+          <aside class="card nav-panel" aria-label="題號導覽格">
             <div class="nav-panel-header">
               <h2 class="nav-panel-title">題號導覽（${answeredCount} / ${total}）</h2>
               <button type="button" class="btn btn-secondary btn-sm" id="toggleExamNavBtn">
@@ -2612,7 +3092,19 @@
         }
       });
 
-      // Jump via 1-50 grid
+      // Jump to next unanswered
+      document.getElementById('jumpNextUnansweredBtn').addEventListener('click', () => {
+        if (nextUnansweredIdx === -1) return;
+        if (nextUnansweredIdx === session.currentIndex) {
+          showToast('目前這題就是最後一題未作答題目！');
+          return;
+        }
+        session.currentIndex = nextUnansweredIdx;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Jump via grid
       appEl.querySelectorAll('.nav-cell').forEach(cell => {
         cell.addEventListener('click', () => {
           const targetIdx = Number(cell.getAttribute('data-jump-index'));
@@ -2634,9 +3126,9 @@
         if (remaining > 0) {
           openConfirmModal({
             title: `尚有 ${remaining} 題未作答`,
-            message: `您目前還有 ${remaining} 題尚未作答（已作答 ${total - remaining} / ${total} 題）。\n未作答題目將計為答錯且納入錯題本，確定現在要交卷嗎？`,
-            confirmText: '確定交卷',
-            cancelText: '返回繼續作答',
+            message: `您目前還剩 ${remaining} 題未作答（已答 ${total - remaining} / ${total} 題）。\n未作答題目將計為答錯（納入錯題本並留在未答題庫），確定現在要交卷嗎？`,
+            confirmText: '仍然交卷',
+            cancelText: '返回作答',
             danger: true,
             onConfirm: finalizeSession
           });
@@ -2645,7 +3137,7 @@
             title: '確認交卷？',
             message: `您已完成全部 ${total} 題作答。\n交卷後將立即計算總分（滿分 100 分，70 分合格）並顯示逐題解答與詳細解析。`,
             confirmText: '確定交卷',
-            cancelText: '再檢查一下',
+            cancelText: '返回作答',
             danger: false,
             onConfirm: finalizeSession
           });
@@ -2660,6 +3152,9 @@
       const session = state.session;
       const res = session.result;
       const isExam = res.mode === 'exam';
+      const isMistake = Boolean(res.isMistakePractice);
+      const bankProg = getBankProgress();
+      const remainingMistakesNow = Object.keys(loadStore().wrongQuestions).length;
       const heroClass = isExam ? (res.passed ? 'passed' : 'failed') : 'practice';
 
       const catBarsHtml = res.categoryStats.map(cat => {
@@ -2678,7 +3173,7 @@
         `;
       }).join('');
 
-      // Filtered review list
+      // Filtered review list (Issue 3 fix: grid ONLY shows matching filtered question numbers!)
       const allIndices = session.questions.map((_, i) => i);
       const wrongIndices = allIndices.filter(i => {
         const item = session.questions[i];
@@ -2700,12 +3195,13 @@
       const posInFiltered = activeIndices.indexOf(session.reviewIndex);
       const currentReviewQ = activeIndices.length > 0 ? session.questions[session.reviewIndex] : null;
 
-      const reviewGridHtml = session.questions.map((item, i) => {
+      const reviewGridHtml = activeIndices.map(i => {
+        const item = session.questions[i];
         const ok = item.userChoiceIndex !== null && item.userChoiceIndex === item.correctIndex;
-        const inFilter = activeIndices.includes(i);
+        const isCurrent = Boolean(currentReviewQ && i === session.reviewIndex);
         let cls = 'nav-cell ' + (ok ? 'rev-correct' : 'rev-wrong');
-        if (currentReviewQ && i === session.reviewIndex) cls += ' current';
-        return `<button type="button" class="${cls}" data-review-idx="${i}" style="${inFilter ? '' : 'opacity:0.35;'}" aria-label="檢討第 ${i + 1} 題，${ok ? '答對' : '答錯或未答'}">${i + 1}</button>`;
+        if (isCurrent) cls += ' current';
+        return `<button type="button" class="${cls}" data-review-idx="${i}" aria-label="檢討第 ${i + 1} 題，${ok ? '答對' : '答錯或未答'}${isCurrent ? '，目前檢討題目' : ''}">${i + 1}</button>`;
       }).join('');
 
       let reviewCardHtml = `
@@ -2754,6 +3250,7 @@
               <span class="pill pill-slate">${escapeHtml(currentReviewQ.subcategory)}</span>
               <span class="pill ${getDifficultyPillClass(currentReviewQ.difficulty)}">難度：${escapeHtml(currentReviewQ.difficulty)}</span>
               <span class="pill pill-slate">題庫 #${currentReviewQ.id}</span>
+              ${currentReviewQ.removedFromMistakes ? '<span class="pill pill-green">✓ 已移出錯題本</span>' : ''}
             </div>
 
             ${renderQuestionHtml(currentReviewQ.question)}
@@ -2762,7 +3259,7 @@
               ${reviewOptionsHtml}
             </div>
 
-            ${renderFeedbackPanel(currentReviewQ)}
+            ${renderFeedbackPanel(currentReviewQ, isMistake)}
 
             <div class="quiz-actions">
               <div class="quiz-actions-group">
@@ -2776,23 +3273,29 @@
         `;
       }
 
-      appEl.innerHTML = `
-        <section class="result-hero ${heroClass}">
-          <div>
-            <span class="pill ${isExam ? (res.passed ? 'pill-green' : 'pill-red') : 'pill-blue'}" style="font-size: 14px; padding: 5px 14px;">
-              ${isExam
-                ? (res.passed ? '🎉 模擬考試合格（達 70 分標準）' : '未達合格標準（需達 70 分）')
-                : (res.isMistakePractice ? '錯題重練完成' : '練習模式完成（50 題）')}
-            </span>
+      const statTilesHtml = isMistake
+        ? `
+          <div class="result-stats-grid">
+            <div class="stat-tile">
+              <div class="stat-tile-label">本次重練</div>
+              <div class="stat-tile-val">${res.total} 題</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">答對（已移出錯題本）</div>
+              <div class="stat-tile-val" style="color: var(--success);">${res.correct} 題</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">答錯（仍留在錯題本）</div>
+              <div class="stat-tile-val" style="color: var(--danger);">${res.wrong} 題</div>
+              ${res.unanswered > 0 ? `<div class="muted" style="font-size: 11.5px; margin-top: 2px;">另未答 ${res.unanswered} 題（保留）</div>` : ''}
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">錯題本目前剩餘</div>
+              <div class="stat-tile-val" style="color: ${remainingMistakesNow === 0 ? 'var(--success)' : 'var(--warning)'};">${remainingMistakesNow} 題</div>
+            </div>
           </div>
-          <div class="result-big-num" style="color: ${isExam ? (res.passed ? 'var(--success)' : 'var(--danger)') : 'var(--primary-hover)'};">
-            ${isExam ? `${res.score} 分` : `${res.accuracy}%`}
-          </div>
-          <div style="font-size: 15px; color: var(--text-secondary);">
-            ${isExam ? '滿分 100 分（每題 2 分，70 分合格）' : `總答對率 ${res.accuracy}%（答對 ${res.correct} / ${res.total} 題）`}
-            ｜答錯與未答題目已自動存進本機錯題本
-          </div>
-
+        `
+        : `
           <div class="result-stats-grid">
             <div class="stat-tile">
               <div class="stat-tile-label">答對題數</div>
@@ -2811,6 +3314,49 @@
               <div class="stat-tile-val">${formatDuration(res.durationSec)}</div>
             </div>
           </div>
+        `;
+
+      const subtitleHtml = isMistake
+        ? `本次重練 ${res.total} 題：答對 ${res.correct} 題（已移出錯題本）、答錯 ${res.wrong} 題（仍留在錯題本）${res.unanswered ? `、未答 ${res.unanswered} 題（保留）` : ''}｜錯題本目前還剩 <strong>${remainingMistakesNow}</strong> 題`
+        : (isExam
+            ? `${res.total === 50 ? '滿分 100 分（每題 2 分，70 分合格）' : `滿分 100 分（本輪共 ${res.total} 題，依正確率換算，70 分合格）`}｜答對題目已計入完成進度，答錯與未答題目已存入錯題本`
+            : `總答對率 ${res.accuracy}%（答對 ${res.correct} / ${res.total} 題）｜答對題目已計入完成進度，答錯題目已存入錯題本`);
+
+      let primaryActionBtnHtml = '';
+      if (isMistake) {
+        if (remainingMistakesNow > 0) {
+          primaryActionBtnHtml = `<button type="button" class="btn btn-primary" id="retrySameModeBtn">繼續重練剩餘錯題（${remainingMistakesNow} 題）</button>`;
+        }
+      } else if (bankProg.remainingCount === 0) {
+        primaryActionBtnHtml = `<button type="button" class="btn btn-success" id="resetProgressResultBtn">🎉 已完成全部 ${bankProg.totalBank} 題｜重置進度重新開始</button>`;
+      } else {
+        primaryActionBtnHtml = `<button type="button" class="btn btn-primary" id="retrySameModeBtn">${isExam ? `再考一輪（抽 ${bankProg.nextDrawCount} 題）` : `再練習一輪（抽 ${bankProg.nextDrawCount} 題）`}</button>`;
+      }
+
+      appEl.innerHTML = `
+        <section class="result-hero ${heroClass}">
+          <div>
+            <span class="pill ${isExam ? (res.passed ? 'pill-green' : 'pill-red') : (isMistake && remainingMistakesNow === 0 ? 'pill-green' : 'pill-blue')}" style="font-size: 14px; padding: 5px 14px;">
+              ${isExam
+                ? (res.passed ? '🎉 模擬考試合格（達 70 分標準）' : '未達合格標準（需達 70 分）')
+                : (isMistake
+                    ? (remainingMistakesNow === 0 ? '🎉 錯題重練完成・錯題本已清空！' : '錯題重練完成')
+                    : `練習模式完成（本輪 ${res.total} 題）`)}
+            </span>
+          </div>
+          <div class="result-big-num" style="color: ${isExam ? (res.passed ? 'var(--success)' : 'var(--danger)') : 'var(--primary-hover)'};">
+            ${isExam ? `${res.score} 分` : `${res.accuracy}%`}
+          </div>
+          <div style="font-size: 15px; color: var(--text-secondary);">
+            ${subtitleHtml}
+          </div>
+
+          ${statTilesHtml}
+
+          <div style="margin-top: 14px; font-size: 13.5px; color: var(--text-secondary);">
+            全題庫總進度：<strong>已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題</strong> ｜ <strong>剩餘未答 ${bankProg.remainingCount} 題</strong>
+            ${bankProg.remainingCount === 0 ? '（🎉 全部 300 題已答對完成！）' : ''}
+          </div>
         </section>
 
         <section class="card">
@@ -2819,8 +3365,8 @@
             ${catBarsHtml}
           </div>
           <div class="storage-actions" style="margin-top: 20px;">
-            <button type="button" class="btn btn-primary" id="retrySameModeBtn">${isExam ? '再考一輪（重抽 50 題）' : '再練習一輪（重抽 50 題）'}</button>
-            <button type="button" class="btn btn-secondary" id="goMistakesFromResultBtn">前往錯題本</button>
+            ${primaryActionBtnHtml}
+            <button type="button" class="btn btn-secondary" id="goMistakesFromResultBtn">前往錯題本（${remainingMistakesNow}）</button>
             <button type="button" class="btn btn-secondary" id="goHomeFromResultBtn">返回首頁</button>
           </div>
         </section>
@@ -2829,6 +3375,7 @@
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
             <h2 class="section-title" style="margin:0;">逐題檢討（可點選題號或切換上一題／下一題）</h2>
             <div class="nav-legend" style="margin:0;">
+              <span class="legend-item"><span class="legend-dot dot-current"></span>目前檢討</span>
               <span class="legend-item"><span class="legend-dot dot-correct"></span>答對 (${correctIndices.length})</span>
               <span class="legend-item"><span class="legend-dot dot-wrong"></span>答錯／未答 (${wrongIndices.length})</span>
             </div>
@@ -2840,18 +3387,38 @@
             <button type="button" class="tab-btn ${session.reviewFilter === 'correct' ? 'active' : ''}" data-rfilter="correct">僅看答對 (${correctIndices.length})</button>
           </div>
 
-          <div class="nav-grid review-grid">
-            ${reviewGridHtml}
-          </div>
+          ${activeIndices.length > 0 ? `
+            <div class="muted" style="font-size: 13px; margin-bottom: 8px;">
+              目前顯示 ${activeIndices.length} 個題號（第 ${posInFiltered + 1} / ${activeIndices.length} 筆檢討：原卷第 ${session.reviewIndex + 1} 題）
+            </div>
+            <div class="nav-grid review-grid">
+              ${reviewGridHtml}
+            </div>
+          ` : ''}
 
           ${reviewCardHtml}
         </section>
       `;
 
-      document.getElementById('retrySameModeBtn').addEventListener('click', () => {
-        if (isExam) startExamMode();
-        else startPracticeMode();
-      });
+      const retryBtn = document.getElementById('retrySameModeBtn');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', () => {
+          if (isMistake) {
+            const round = drawWrongQuestionsRound();
+            if (round.length > 0) startPracticeMode(round, `錯題重練（${round.length} 題）`);
+          } else if (isExam) {
+            startExamMode();
+          } else {
+            startPracticeMode();
+          }
+        });
+      }
+
+      const resetResBtn = document.getElementById('resetProgressResultBtn');
+      if (resetResBtn) {
+        resetResBtn.addEventListener('click', openResetProgressModal);
+      }
+
       document.getElementById('goMistakesFromResultBtn').addEventListener('click', () => navigateTo('mistakes'));
       document.getElementById('goHomeFromResultBtn').addEventListener('click', () => navigateTo('home'));
 
@@ -2865,9 +3432,6 @@
       appEl.querySelectorAll('[data-review-idx]').forEach(cell => {
         cell.addEventListener('click', () => {
           const targetIdx = Number(cell.getAttribute('data-review-idx'));
-          if (!activeIndices.includes(targetIdx)) {
-            session.reviewFilter = 'all';
-          }
           session.reviewIndex = targetIdx;
           render();
           document.getElementById('reviewSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
