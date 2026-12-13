@@ -1247,6 +1247,90 @@
       line-height: 1.6;
     }
 
+    
+    .supp-toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .supp-toolbar .search-input {
+      margin-bottom: 0;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .supp-accordion-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .supp-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+
+    .supp-card.is-open {
+      border-color: var(--primary-border);
+      background: var(--surface);
+    }
+
+    .supp-card-header {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .supp-card-header:hover {
+      background: var(--primary-soft);
+    }
+
+    .supp-card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .supp-chevron {
+      font-size: 13px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .supp-card-detail {
+      padding: 0 15px 15px 51px;
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .supp-card-detail {
+        padding: 12px 14px 14px 14px;
+      }
+    }
+
     .topic-chip-list {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -1491,6 +1575,7 @@
       studySearch: '',
       mistakeCategory: 'ALL',
       mistakeExpandedIds: new Set(),
+      suppExpandedNums: new Set(),
       examNavCollapsed: false
     };
 
@@ -2146,6 +2231,7 @@
             <span class="hero-pill">題庫總數：${totalQuestions} 題</span>
             <span class="hero-pill">每輪抽題：50 題（10/10/10/20）</span>
             <span class="hero-pill">及格標準：70 / 100 分</span>
+            ${data.exam_info && data.exam_info.actual_exam && data.exam_info.actual_exam.duration_minutes ? `<span class="hero-pill">正式測驗：${escapeHtml(data.exam_info.actual_exam.duration_minutes)} 分鐘</span>` : ''}
             <span class="hero-pill">選項自動隨機打亂</span>
           </div>
         </section>
@@ -2226,7 +2312,7 @@
             <div class="card">
               <h2 class="section-title">重點複習專區</h2>
               <p class="muted" style="font-size: 14px; margin: 0 0 14px;">
-                整理自考試介紹、核心重點筆記（30 項關鍵概念）與 19 個高頻補充主題，適合考前快速掃描複習。
+                整理自考試介紹、四大範疇核心重點筆記（${Object.values(data.core_concepts || {}).reduce((acc, v) => acc + (Array.isArray(v) ? v.length : 0), 0)} 項關鍵概念）與 ${(data.supplementary_topics && Array.isArray(data.supplementary_topics.topics) ? data.supplementary_topics.topics.length : 19)} 個高頻補充主題詳解，適合考前快速掃描複習。
               </p>
               <button type="button" class="btn btn-secondary btn-block" id="openStudyHomeBtn">前往重點複習</button>
             </div>
@@ -2838,21 +2924,25 @@
         bodyHtml = `
           <div class="record-box" style="margin-bottom: 16px;">
             <h3 style="margin:0 0 8px; font-size:17px;">${escapeHtml(examInfo.exam_name || 'AIELC 認證')}</h3>
-            <div style="font-size:14px; color: var(--text-secondary); line-height:1.8;">
+            <div style="font-size:14px; color: var(--text-secondary); line-height:1.85;">
               <div><strong>測驗題型與題數：</strong>${escapeHtml(actual.total_questions || 50)} 題（${escapeHtml(actual.type || '單選題')}）</div>
               <div><strong>總分與及格門檻：</strong>滿分 ${escapeHtml(actual.total_score || 100)} 分，<strong>${escapeHtml(actual.passing_score || 70)} 分合格</strong></div>
+              ${actual.duration_minutes ? `<div><strong>評測時長：</strong>${escapeHtml(actual.duration_minutes)} 分鐘</div>` : ''}
+              ${actual.registration_fee_twd ? `<div><strong>報名費用：</strong>新台幣 ${escapeHtml(Number(actual.registration_fee_twd).toLocaleString('zh-TW'))} 元</div>` : ''}
+              ${actual.certificate_validity_years ? `<div><strong>證書效期：</strong>${escapeHtml(actual.certificate_validity_years)} 年</div>` : ''}
               ${actual.note ? `<div><strong>備考說明：</strong>${escapeHtml(actual.note)}</div>` : ''}
               ${examInfo.official_url ? `<div><strong>官方資訊頁：</strong><a href="${escapeHtml(examInfo.official_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(examInfo.official_url)}</a></div>` : ''}
             </div>
           </div>
 
-          <h3 style="margin: 0 0 12px; font-size: 16px;">四大範疇與單元結構（共 300 題題庫）</h3>
+          <h3 style="margin: 0 0 12px; font-size: 16px;">四大範疇與單元結構（共 ${(data.questions || []).length} 題題庫）</h3>
           <div class="concept-grid">
             ${catDetailsHtml}
           </div>
         `;
       } else if (state.studyTab === 'core_concepts') {
         const sections = Object.entries(coreConcepts).filter(([k, v]) => Array.isArray(v));
+        const hasPythonSection = sections.some(([name]) => name.toLowerCase().includes('python'));
         const sectionsHtml = sections.map(([sectionName, items]) => {
           const filtered = items.filter(item =>
             !keyword ||
@@ -2876,8 +2966,7 @@
           `;
         }).join('');
 
-        // Python units summary note (per meta.notes)
-        const pyCat = categories.find(c => String(c.category || '').startsWith('2.'));
+        const pyCat = !hasPythonSection ? categories.find(c => String(c.category || '').startsWith('2.')) : null;
         const pyUnitsHtml = pyCat ? `
           <div class="concept-box" style="margin-top: 8px;">
             <strong>Python 基礎運用核心單元重點（依題庫分類）：</strong>
@@ -2886,32 +2975,72 @@
         ` : '';
 
         bodyHtml = `
-          <input type="search" class="search-input" id="studySearchInput" placeholder="搜尋核心觀念關鍵字（例如：GDPR、Transformer、幻覺、監督式...）" value="${escapeHtml(state.studySearch)}">
+          <input type="search" class="search-input" id="studySearchInput" placeholder="搜尋核心觀念關鍵字（例如：GDPR、Transformer、幻覺、Python、縮排...）" value="${escapeHtml(state.studySearch)}">
           ${coreConcepts.source ? `<div class="muted" style="font-size:13px; margin-bottom:14px;">整理來源：${escapeHtml(coreConcepts.source)}</div>` : ''}
           ${sectionsHtml || '<div class="record-box muted" style="text-align:center;">找不到符合關鍵字的核心重點。</div>'}
           ${pyUnitsHtml}
         `;
       } else {
-        const topics = Array.isArray(supp.topics) ? supp.topics : [];
-        const filteredTopics = topics
-          .map((t, i) => ({ num: i + 1, text: t }))
-          .filter(item => !keyword || item.text.toLowerCase().includes(keyword));
+        const rawTopics = Array.isArray(supp.topics) ? supp.topics : [];
+        const normalizedTopics = rawTopics.map((t, i) => {
+          if (typeof t === 'string') {
+            return { num: i + 1, title: t, detail: '' };
+          }
+          if (t && typeof t === 'object') {
+            return {
+              num: i + 1,
+              title: String(t.title || t.topic || t.name || ''),
+              detail: String(t.detail || t.content || t.explanation || '')
+            };
+          }
+          return { num: i + 1, title: String(t || ''), detail: '' };
+        });
+
+        const hasDetails = normalizedTopics.some(item => item.detail.trim().length > 0);
+        const filteredTopics = normalizedTopics.filter(item =>
+          !keyword ||
+          item.title.toLowerCase().includes(keyword) ||
+          item.detail.toLowerCase().includes(keyword)
+        );
+        const allOpen = filteredTopics.length > 0 && filteredTopics.every(item => state.suppExpandedNums.has(item.num));
 
         bodyHtml = `
-          <input type="search" class="search-input" id="studySearchInput" placeholder="搜尋 19 項補充主題（例如：enumerate、GDPR、CNN、BERT...）" value="${escapeHtml(state.studySearch)}">
+          <div class="supp-toolbar">
+            <input type="search" class="search-input" id="studySearchInput" placeholder="搜尋 19 項補充主題標題或解析（例如：enumerate、GDPR、CNN、BERT、72 小時...）" value="${escapeHtml(state.studySearch)}">
+            ${hasDetails ? `<button type="button" class="btn btn-secondary btn-sm" id="toggleAllSuppBtn">${allOpen ? '全部收合 ▴' : '全部展開 ▾'}</button>` : ''}
+          </div>
           ${supp.source ? `<div class="muted" style="font-size:13px; margin-bottom:8px;">來源：${escapeHtml(supp.source)}</div>` : ''}
           ${supp.note ? `<div class="shuffle-note" style="margin: 0 0 16px;">${escapeHtml(supp.note)}</div>` : ''}
-          <div class="topic-chip-list">
-            ${filteredTopics.length > 0
-              ? filteredTopics.map(item => `
-                  <div class="topic-chip-item">
-                    <span class="topic-num">${item.num}</span>
-                    <span>${escapeHtml(item.text)}</span>
-                  </div>
-                `).join('')
-              : '<div class="record-box muted" style="grid-column: 1 / -1; text-align:center;">找不到符合關鍵字的補充主題。</div>'
-            }
-          </div>
+          ${filteredTopics.length === 0
+            ? '<div class="record-box muted" style="text-align:center;">找不到符合關鍵字的補充主題。</div>'
+            : (hasDetails
+                ? `<div class="supp-accordion-list">
+                    ${filteredTopics.map(item => {
+                      const isOpen = Boolean(keyword) || state.suppExpandedNums.has(item.num);
+                      return `
+                        <article class="supp-card ${isOpen ? 'is-open' : ''}">
+                          <button type="button" class="supp-card-header" data-supp-num="${item.num}" aria-expanded="${isOpen ? 'true' : 'false'}">
+                            <span class="supp-card-title-wrap">
+                              <span class="topic-num">${item.num}</span>
+                              <span>${escapeHtml(item.title)}</span>
+                            </span>
+                            <span class="supp-chevron">${isOpen ? '收合 ▴' : '展開解析 ▾'}</span>
+                          </button>
+                          ${isOpen && item.detail ? `<div class="supp-card-detail">${formatInlineText(item.detail)}</div>` : ''}
+                        </article>
+                      `;
+                    }).join('')}
+                  </div>`
+                : `<div class="topic-chip-list">
+                    ${filteredTopics.map(item => `
+                      <div class="topic-chip-item">
+                        <span class="topic-num">${item.num}</span>
+                        <span>${escapeHtml(item.title)}</span>
+                      </div>
+                    `).join('')}
+                  </div>`
+              )
+          }
         `;
       }
 
@@ -2957,6 +3086,30 @@
           }
         });
       }
+
+      const toggleAllSuppBtn = document.getElementById('toggleAllSuppBtn');
+      if (toggleAllSuppBtn) {
+        toggleAllSuppBtn.addEventListener('click', () => {
+          const rawTopics = Array.isArray(supp.topics) ? supp.topics : [];
+          const allNums = rawTopics.map((_, i) => i + 1);
+          const allOpenNow = allNums.every(n => state.suppExpandedNums.has(n));
+          if (allOpenNow) {
+            state.suppExpandedNums.clear();
+          } else {
+            allNums.forEach(n => state.suppExpandedNums.add(n));
+          }
+          render();
+        });
+      }
+
+      appEl.querySelectorAll('[data-supp-num]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const num = Number(btn.getAttribute('data-supp-num'));
+          if (state.suppExpandedNums.has(num)) state.suppExpandedNums.delete(num);
+          else state.suppExpandedNums.add(num);
+          render();
+        });
+      });
     }
 
     function renderMistakes() {
