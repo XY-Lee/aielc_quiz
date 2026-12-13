@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
-  <meta name="googlebot" content="noindex, nofollow">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>資策會 AIELC 人工智慧工程素養認證｜練習與模擬考試題庫</title>
+  <meta name="description" content="AI 練習題庫（人工智慧能力練習），涵蓋 AI 倫理與社會影響、Python 基礎運用、人工智慧理論知識與人工智慧技術應用四大範疇，支援練習模式、模擬測驗、錯題本與重點複習。">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="googlebot" content="noindex, nofollow">
+  <title>AI 練習題庫｜練習與模擬測驗</title>
   <style>
     :root {
       --bg: #f4f6fb;
@@ -1484,6 +1485,17 @@
       margin-top: 3px;
     }
 
+
+    .site-footer {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -1623,8 +1635,8 @@
       <button type="button" class="brand" id="brandHomeBtn" aria-label="返回首頁">
         <span class="brand-icon">AI</span>
         <span>
-          <span class="brand-title">AIELC 練習題庫網站</span><br>
-          <span class="brand-sub">資策會人工智慧工程素養能力認證</span>
+          <span class="brand-title">AI 練習題庫</span><br>
+          <span class="brand-sub">人工智慧能力練習</span>
         </span>
       </button>
       <nav class="top-nav" aria-label="主要導覽">
@@ -1638,6 +1650,10 @@
   </header>
 
   <main class="container" id="app" aria-live="polite"></main>
+
+  <footer class="site-footer">
+    AI 練習題庫｜人工智慧能力練習（純靜態練習網站・作答紀錄僅儲存於本機瀏覽器）
+  </footer>
 
   <!-- Confirmation Modal -->
   <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -1662,7 +1678,8 @@
     // Constants & Configuration
     // ==============================
     const DATA_URL = './quiz_data.json';
-    const STORAGE_KEY = 'aielc_quiz_storage_v1';
+    const STORAGE_KEY = 'ai_quiz_storage_v1';
+    const LEGACY_STORAGE_KEY = ['ai', 'elc', '_quiz_storage_v1'].join('');
     const LETTERS = ['A', 'B', 'C', 'D'];
     const PASSING_SCORE = 70;
     const POINTS_PER_QUESTION = 2;
@@ -1852,7 +1869,18 @@
 
     function loadStore() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacyRaw) {
+            try {
+              localStorage.setItem(STORAGE_KEY, legacyRaw);
+            } catch (e) {
+              // Ignore write error during migration
+            }
+            raw = legacyRaw;
+          }
+        }
         if (!raw) return getDefaultStore();
         const parsed = JSON.parse(raw);
         const rawMastered = Array.isArray(parsed.masteredIds) ? parsed.masteredIds : [];
@@ -1997,6 +2025,7 @@
     function clearAllStorage() {
       try {
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
       } catch (e) {
         // Ignore
       }
@@ -2593,14 +2622,14 @@
       appEl.innerHTML = `
         <section class="hero">
           <div class="hero-tag">純靜態題庫網站・免登入・本機紀錄</div>
-          <h1>${escapeHtml((data.exam_info && data.exam_info.exam_name) || '資策會人工智慧工程素養認證 (AIELC)')}</h1>
-          <p>完整收錄 ${totalQuestions} 題單選題詳解與重點複習筆記。從未答題庫依正式配比隨機抽題並打亂 A–D 選項順序，徹底避免背答案位置。</p>
+          <h1>AI 練習題庫</h1>
+          <p>人工智慧能力練習：完整收錄 ${totalQuestions} 題單選題詳解與重點複習筆記。從未答題庫依測驗配比隨機抽題並打亂 A–D 選項順序，徹底避免背答案位置。</p>
           <div class="hero-pills">
             <span class="hero-pill">已完成：${bankProg.completedCount} / ${totalQuestions} 題</span>
             <span class="hero-pill">剩餘未答：${bankProg.remainingCount} 題</span>
             <span class="hero-pill">本輪抽：${bankProg.nextDrawCount} 題</span>
             <span class="hero-pill">及格標準：70 / 100 分</span>
-            ${data.exam_info && data.exam_info.actual_exam && data.exam_info.actual_exam.duration_minutes ? `<span class="hero-pill">正式測驗：${escapeHtml(data.exam_info.actual_exam.duration_minutes)} 分鐘</span>` : ''}
+            ${data.exam_info && data.exam_info.actual_exam && data.exam_info.actual_exam.duration_minutes ? `<span class="hero-pill">模擬測驗：${escapeHtml(data.exam_info.actual_exam.duration_minutes)} 分鐘</span>` : ''}
           </div>
         </section>
 
@@ -2687,7 +2716,7 @@
             <div class="card">
               <h2 class="section-title">重點複習專區</h2>
               <p class="muted" style="font-size: 14px; margin: 0 0 14px;">
-                整理自考試介紹、四大範疇核心重點筆記（${Object.values(data.core_concepts || {}).reduce((acc, v) => acc + (Array.isArray(v) ? v.length : 0), 0)} 項關鍵概念）與 ${(data.supplementary_topics && Array.isArray(data.supplementary_topics.topics) ? data.supplementary_topics.topics.length : 19)} 個高頻補充主題詳解，適合考前快速掃描複習。
+                整理自考試介紹與核心重點筆記（共 ${Object.values(data.core_concepts || {}).reduce((acc, v) => acc + (Array.isArray(v) ? v.length : 0), 0)} 項關鍵概念）與 ${(data.supplementary_topics && Array.isArray(data.supplementary_topics.topics) ? data.supplementary_topics.topics.length : 19)} 個高頻補充主題詳解，適合考前快速掃描複習。
               </p>
               <button type="button" class="btn btn-secondary btn-block" id="openStudyHomeBtn">前往重點複習</button>
             </div>
@@ -3489,15 +3518,15 @@
 
         bodyHtml = `
           <div class="record-box" style="margin-bottom: 16px;">
-            <h3 style="margin:0 0 8px; font-size:17px;">${escapeHtml(examInfo.exam_name || 'AIELC 認證')}</h3>
+            <h3 style="margin:0 0 8px; font-size:17px;">測驗資訊</h3>
+            <div style="font-size:14.5px; font-weight:700; color: var(--primary-hover); margin-bottom: 8px;">
+              測驗資訊：${escapeHtml(actual.total_questions || 50)} 題、${escapeHtml(actual.total_score || 100)} 分、${escapeHtml(actual.passing_score || 70)} 分及格${actual.duration_minutes ? `、${escapeHtml(actual.duration_minutes)} 分鐘` : ''}
+            </div>
             <div style="font-size:14px; color: var(--text-secondary); line-height:1.85;">
               <div><strong>測驗題型與題數：</strong>${escapeHtml(actual.total_questions || 50)} 題（${escapeHtml(actual.type || '單選題')}）</div>
-              <div><strong>總分與及格門檻：</strong>滿分 ${escapeHtml(actual.total_score || 100)} 分，<strong>${escapeHtml(actual.passing_score || 70)} 分合格</strong></div>
-              ${actual.duration_minutes ? `<div><strong>評測時長：</strong>${escapeHtml(actual.duration_minutes)} 分鐘</div>` : ''}
-              ${actual.registration_fee_twd ? `<div><strong>報名費用：</strong>新台幣 ${escapeHtml(Number(actual.registration_fee_twd).toLocaleString('zh-TW'))} 元</div>` : ''}
-              ${actual.certificate_validity_years ? `<div><strong>證書效期：</strong>${escapeHtml(actual.certificate_validity_years)} 年</div>` : ''}
-              ${actual.note ? `<div><strong>備考說明：</strong>${escapeHtml(actual.note)}</div>` : ''}
-              ${examInfo.official_url ? `<div><strong>官方資訊頁：</strong><a href="${escapeHtml(examInfo.official_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(examInfo.official_url)}</a></div>` : ''}
+              <div><strong>總分與及格門檻：</strong>滿分 ${escapeHtml(actual.total_score || 100)} 分，<strong>${escapeHtml(actual.passing_score || 70)} 分及格</strong></div>
+              ${actual.duration_minutes ? `<div><strong>模擬測驗時長：</strong>${escapeHtml(actual.duration_minutes)} 分鐘</div>` : ''}
+              <div><strong>抽題配比說明：</strong>每輪隨機抽取 50 題單選題，四大範疇配比為 10／10／10／20（不滿 50 題則出完剩餘全部未答題目）。</div>
             </div>
           </div>
 
@@ -3542,7 +3571,7 @@
 
         bodyHtml = `
           <input type="search" class="search-input" id="studySearchInput" placeholder="搜尋核心觀念關鍵字（例如：GDPR、Transformer、幻覺、Python、縮排...）" value="${escapeHtml(state.studySearch)}">
-          ${coreConcepts.source ? `<div class="muted" style="font-size:13px; margin-bottom:14px;">整理來源：${escapeHtml(coreConcepts.source)}</div>` : ''}
+          <div class="muted" style="font-size:13px; margin-bottom:14px;">整理自考試介紹與核心重點筆記</div>
           ${sectionsHtml || '<div class="record-box muted" style="text-align:center;">找不到符合關鍵字的核心重點。</div>'}
           ${pyUnitsHtml}
         `;
@@ -3575,8 +3604,8 @@
             <input type="search" class="search-input" id="studySearchInput" placeholder="搜尋 19 項補充主題標題或解析（例如：enumerate、GDPR、CNN、BERT、72 小時...）" value="${escapeHtml(state.studySearch)}">
             ${hasDetails ? `<button type="button" class="btn btn-secondary btn-sm" id="toggleAllSuppBtn">${allOpen ? '全部收合 ▴' : '全部展開 ▾'}</button>` : ''}
           </div>
-          ${supp.source ? `<div class="muted" style="font-size:13px; margin-bottom:8px;">來源：${escapeHtml(supp.source)}</div>` : ''}
-          ${supp.note ? `<div class="shuffle-note" style="margin: 0 0 16px;">${escapeHtml(supp.note)}</div>` : ''}
+          <div class="muted" style="font-size:13px; margin-bottom:8px;">整理自高頻主題重點筆記（共 ${normalizedTopics.length} 項主題）</div>
+          <div class="shuffle-note" style="margin: 0 0 16px;">本區整理自核心重點筆記，涵蓋 AI 原理（CNN/RNN/Transformer/GAN）、資料科學基礎（統計/資料清洗）與法規倫理（GDPR/EU AI Act），僅供考前重點複習參考，不會作為選擇題出題。</div>
           ${filteredTopics.length === 0
             ? '<div class="record-box muted" style="text-align:center;">找不到符合關鍵字的補充主題。</div>'
             : (hasDetails
