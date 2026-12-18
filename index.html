@@ -1402,109 +1402,89 @@
 
 
 
-    /* V1 Source Toggle Card */
-    .v1-toggle-card {
+    /* Quiz Scope 3-Way Selector Card */
+    .scope-selector-card {
       background: var(--surface);
       border: 1.5px solid var(--border-strong);
       border-radius: var(--radius);
       padding: 16px 18px;
       margin-bottom: 16px;
       box-shadow: var(--shadow-sm);
-      transition: border-color 0.15s ease, background-color 0.15s ease;
     }
 
-    .v1-toggle-card.is-enabled {
-      border-color: var(--exam);
-      background: linear-gradient(135deg, #ffffff 0%, var(--exam-soft) 100%);
-    }
-
-    .v1-toggle-label {
+    .scope-selector-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      cursor: pointer;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      min-height: 48px;
-    }
-
-    .v1-toggle-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .v1-toggle-title-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 4px;
+      margin-bottom: 12px;
     }
 
-    .v1-toggle-title {
+    .scope-selector-title {
       font-size: 16px;
       font-weight: 800;
       color: var(--text);
     }
 
-    .v1-toggle-desc {
+    .scope-btn-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .scope-option-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 60px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text);
+      text-align: center;
+      transition: all 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .scope-option-btn:hover {
+      border-color: var(--exam);
+      background: var(--exam-soft);
+    }
+
+    .scope-option-btn.is-active {
+      border-color: var(--exam);
+      background: var(--exam);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.24);
+    }
+
+    .scope-option-main {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .scope-option-count {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .scope-option-btn.is-active .scope-option-count {
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .scope-selector-desc {
       font-size: 13px;
       color: var(--text-secondary);
-      line-height: 1.5;
-    }
-
-    .switch-control {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      flex-shrink: 0;
-      width: 56px;
-      height: 32px;
-    }
-
-    .switch-control input {
-      position: absolute;
-      opacity: 0;
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      cursor: pointer;
-      z-index: 2;
-    }
-
-    .switch-slider {
-      position: absolute;
-      inset: 0;
-      background: #cbd5e1;
-      border-radius: 999px;
-      transition: background-color 0.2s ease;
-    }
-
-    .switch-slider::before {
-      content: '';
-      position: absolute;
-      width: 24px;
-      height: 24px;
-      left: 4px;
-      top: 4px;
-      background: #ffffff;
-      border-radius: 50%;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
-      transition: transform 0.2s ease;
-    }
-
-    .switch-control input:checked + .switch-slider {
-      background: var(--exam);
-    }
-
-    .switch-control input:checked + .switch-slider::before {
-      transform: translateX(24px);
-    }
-
-    .switch-control input:focus-visible + .switch-slider {
-      outline: 3px solid var(--primary-border);
-      outline-offset: 2px;
+      margin-top: 10px;
+      line-height: 1.55;
     }
 
     .mistakes-scope-bar {
@@ -1813,6 +1793,29 @@
       }
     }
 
+    @media (max-width: 640px) {
+      .scope-selector-card {
+        padding: 14px;
+      }
+
+      .scope-btn-group {
+        gap: 8px;
+      }
+
+      .scope-option-btn {
+        min-height: 58px;
+        padding: 10px 6px;
+      }
+
+      .scope-option-main {
+        font-size: 14.5px;
+      }
+
+      .scope-option-count {
+        font-size: 12px;
+      }
+    }
+
     @media (max-width: 375px) {
       .quiz-nav-bar {
         gap: 10px;
@@ -1821,6 +1824,17 @@
       .quiz-nav-bar .btn {
         padding: 12px 8px;
         font-size: 14px;
+      }
+
+      .scope-btn-group {
+        grid-template-columns: 1fr;
+      }
+
+      .scope-option-btn {
+        flex-direction: row;
+        justify-content: space-between;
+        min-height: 48px;
+        padding: 10px 14px;
       }
     }
   </style>
@@ -2054,13 +2068,30 @@
     // ==============================
     // localStorage Management
     // ==============================
+    function normalizeQuestionScope(rawScope, legacyIncludeV1 = undefined) {
+      if (rawScope === 'base' || rawScope === 'v1' || rawScope === 'all') {
+        return rawScope;
+      }
+      if (legacyIncludeV1 !== undefined) {
+        return legacyIncludeV1 ? 'all' : 'base';
+      }
+      return 'base';
+    }
+
+    function getScopeLabel(scope) {
+      const s = normalizeQuestionScope(scope);
+      if (s === 'v1') return 'V1 新增';
+      if (s === 'all') return '全部';
+      return '原題庫';
+    }
+
     function getDefaultStore() {
       return {
         lastResult: null,
         history: [],
         wrongQuestions: {},
         masteredIds: [],
-        includeV1: false
+        questionScope: 'base'
       };
     }
 
@@ -2082,13 +2113,23 @@
         const parsed = JSON.parse(raw);
         const rawMastered = Array.isArray(parsed.masteredIds) ? parsed.masteredIds : [];
         const uniqueMastered = Array.from(new Set(rawMastered.map(id => Number(id)).filter(n => Number.isFinite(n))));
-        return {
+        const migratedScope = normalizeQuestionScope(parsed.questionScope, parsed.includeV1);
+        const store = {
           lastResult: parsed.lastResult || null,
           history: Array.isArray(parsed.history) ? parsed.history : [],
           wrongQuestions: parsed.wrongQuestions && typeof parsed.wrongQuestions === 'object' ? parsed.wrongQuestions : {},
           masteredIds: uniqueMastered,
-          includeV1: Boolean(parsed.includeV1)
+          questionScope: migratedScope
         };
+        // Persist migrated questionScope transparently for legacy includeV1 users
+        if (!parsed.questionScope && parsed.includeV1 !== undefined) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+          } catch (e) {
+            // Ignore write error during migration
+          }
+        }
+        return store;
       } catch (e) {
         return getDefaultStore();
       }
@@ -2125,27 +2166,27 @@
         : '<span class="pill pill-slate">來源：原題庫</span>';
     }
 
-    function isIncludeV1Enabled(store = null) {
+    function getQuestionScope(store = null) {
       const s = store || loadStore();
-      return Boolean(s.includeV1);
+      return normalizeQuestionScope(s.questionScope);
     }
 
-    function setIncludeV1(enabled) {
+    function setQuestionScope(scope) {
       const store = loadStore();
-      store.includeV1 = Boolean(enabled);
+      store.questionScope = normalizeQuestionScope(scope);
       saveStore(store);
     }
 
-    function isQuestionInActiveScope(q, includeV1 = null) {
+    function isQuestionInActiveScope(q, scope = null) {
       if (!q) return false;
-      const useV1 = includeV1 !== null ? Boolean(includeV1) : isIncludeV1Enabled();
-      if (useV1) return true;
-      return getQuestionSource(q) === 'base';
+      const activeScope = scope !== null ? normalizeQuestionScope(scope) : getQuestionScope();
+      if (activeScope === 'all') return true;
+      return getQuestionSource(q) === activeScope;
     }
 
-    function getActiveQuestions(includeV1 = null) {
+    function getActiveQuestions(scope = null) {
       const allQuestions = (state.data && state.data.questions) || [];
-      return allQuestions.filter(q => isQuestionInActiveScope(q, includeV1));
+      return allQuestions.filter(q => isQuestionInActiveScope(q, scope));
     }
 
     function getBankSourceCounts() {
@@ -2157,6 +2198,60 @@
         else baseCount += 1;
       }
       return { baseCount, v1Count, allCount: allQuestions.length };
+    }
+
+    function computeProportionalDomainQuotas(domainRemainingCounts, targetTotal = 50) {
+      // Largest remainder (Hamilton) allocation capped by each domain's remaining unanswered count
+      const entries = DOMAIN_QUOTAS.map(dq => ({
+        key: dq.key,
+        avail: Math.max(0, Number(domainRemainingCounts[dq.key] || 0))
+      }));
+      const totalAvail = entries.reduce((sum, e) => sum + e.avail, 0);
+      const quotas = {};
+
+      if (totalAvail <= targetTotal) {
+        for (const e of entries) quotas[e.key] = e.avail;
+        return quotas;
+      }
+
+      let allocated = 0;
+      const items = entries.map(e => {
+        const exact = (targetTotal * e.avail) / totalAvail;
+        const base = Math.min(e.avail, Math.floor(exact));
+        allocated += base;
+        return {
+          key: e.key,
+          avail: e.avail,
+          alloc: base,
+          remainder: exact - Math.floor(exact)
+        };
+      });
+
+      let leftover = targetTotal - allocated;
+      items.sort((a, b) => (b.remainder - a.remainder) || (b.avail - a.avail));
+      for (const item of items) {
+        if (leftover <= 0) break;
+        if (item.alloc < item.avail) {
+          item.alloc += 1;
+          leftover -= 1;
+        }
+      }
+      // Fallback pass if any rounding cap left slots unfilled
+      while (leftover > 0) {
+        let progressed = false;
+        for (const item of items) {
+          if (leftover <= 0) break;
+          if (item.alloc < item.avail) {
+            item.alloc += 1;
+            leftover -= 1;
+            progressed = true;
+          }
+        }
+        if (!progressed) break;
+      }
+
+      for (const item of items) quotas[item.key] = item.alloc;
+      return quotas;
     }
 
     function getMasteredIdSet(store = null) {
@@ -2184,8 +2279,9 @@
 
     function getBankProgress(store = null) {
       const s = store || loadStore();
-      const includeV1 = Boolean(s.includeV1);
-      const activeQuestions = getActiveQuestions(includeV1);
+      const scope = getQuestionScope(s);
+      const scopeLabel = getScopeLabel(scope);
+      const activeQuestions = getActiveQuestions(scope);
       const masteredSet = getMasteredIdSet(s);
       const totalBank = activeQuestions.length;
       const completedCount = activeQuestions.filter(q => masteredSet.has(Number(q.id))).length;
@@ -2200,14 +2296,20 @@
         domainRemaining[dq.key] = domainQs.filter(q => !masteredSet.has(Number(q.id))).length;
       }
 
+      const plannedDomainQuotas = scope === 'v1'
+        ? computeProportionalDomainQuotas(domainRemaining, 50)
+        : Object.fromEntries(DOMAIN_QUOTAS.map(dq => [dq.key, dq.draw]));
+
       return {
-        includeV1,
+        scope,
+        scopeLabel,
         totalBank,
         completedCount,
         remainingCount,
         nextDrawCount,
         domainTotals,
         domainRemaining,
+        plannedDomainQuotas,
         masteredSet,
         activeQuestions
       };
@@ -2224,7 +2326,7 @@
       saveStore(store);
       showToast(alsoClearMistakes
         ? '已重置作答進度並一併清除錯題本'
-        : `已重置全部 ${bankProg.totalBank} 題作答進度（已保留錯題本）`);
+        : `已重置作答進度（目前範圍「${bankProg.scopeLabel}」共 ${bankProg.totalBank} 題，已保留錯題本）`);
     }
 
     function openResetProgressModal() {
@@ -2233,7 +2335,7 @@
       const bankProg = getBankProgress(store);
       openConfirmModal({
         title: '重置未答題庫進度？',
-        message: `目前範圍（${bankProg.includeV1 ? '原題庫 + V1' : '僅原題庫'}）已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題（剩餘未答 ${bankProg.remainingCount} 題）。\n重置後將會清除已答對紀錄，全部題目重新納入未答題庫。`,
+        message: `目前範圍「${bankProg.scopeLabel}」已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題（剩餘未答 ${bankProg.remainingCount} 題）。\n重置後將會清除已答對紀錄，全部題目重新納入未答題庫。`,
         confirmText: '確定重置進度',
         cancelText: '取消',
         danger: true,
@@ -2293,7 +2395,7 @@
       }
       state.mistakeExpandedIds.clear();
       updateNavBadges();
-      showToast('已清除本機所有暫存成績、進度與錯題紀錄');
+      showToast('已清除本機所有暫存成績、進度、範圍設定與錯題紀錄');
     }
 
     function updateNavBadges() {
@@ -2355,15 +2457,16 @@
     }
 
     function drawStratifiedRound() {
-      const activeQuestions = getActiveQuestions();
-      const masteredSet = getMasteredIdSet();
+      const bankProg = getBankProgress();
+      const activeQuestions = bankProg.activeQuestions;
+      const masteredSet = bankProg.masteredSet;
       const unansweredPool = activeQuestions.filter(q => !masteredSet.has(Number(q.id)));
 
       if (unansweredPool.length === 0) {
         return [];
       }
 
-      // If fewer than or equal to 50 unanswered questions remain, draw ALL remaining without padding
+      // If fewer than or equal to 50 unanswered questions remain in active scope, draw ALL remaining without padding
       if (unansweredPool.length <= 50) {
         return fisherYatesShuffle(unansweredPool).map(q => prepareShuffledQuestion(q));
       }
@@ -2372,17 +2475,22 @@
       const selected = [];
       const usedIds = new Set();
 
-      // Step 1: Draw per domain quota (10 / 10 / 10 / 20) from active unanswered pool
+      // Step 1: Draw per domain quota (10/10/10/20 for base & all; proportional to remaining unanswered for v1)
+      const domainTargets = bankProg.scope === 'v1'
+        ? computeProportionalDomainQuotas(bankProg.domainRemaining, targetCount)
+        : Object.fromEntries(DOMAIN_QUOTAS.map(dq => [dq.key, dq.draw]));
+
       for (const quota of DOMAIN_QUOTAS) {
+        const want = domainTargets[quota.key] || 0;
         const bucket = unansweredPool.filter(q => matchDomainQuota(q.category, quota) && !usedIds.has(q.id));
-        const picked = fisherYatesShuffle(bucket).slice(0, quota.draw);
+        const picked = fisherYatesShuffle(bucket).slice(0, want);
         for (const q of picked) {
           usedIds.add(q.id);
           selected.push(q);
         }
       }
 
-      // Step 2: If any domain had fewer unanswered questions than its quota, top up to 50 from other domains' unanswered questions
+      // Step 2: If any domain had fewer unanswered questions than its quota, top up to 50 from other domains' unanswered questions within the same active scope
       const shortfall = targetCount - selected.length;
       if (shortfall > 0) {
         const leftover = unansweredPool.filter(q => !usedIds.has(q.id));
@@ -2397,13 +2505,13 @@
       return fisherYatesShuffle(selected).map(q => prepareShuffledQuestion(q));
     }
 
-    function drawWrongQuestionsRound(includeV1 = null) {
+    function drawWrongQuestionsRound(scope = null) {
       const store = loadStore();
-      const useV1 = includeV1 !== null ? Boolean(includeV1) : Boolean(store.includeV1);
+      const activeScope = scope !== null ? normalizeQuestionScope(scope) : getQuestionScope(store);
       const ids = Object.keys(store.wrongQuestions).map(k => Number(k));
       const pool = ids
         .map(id => state.questionById.get(id))
-        .filter(q => Boolean(q) && isQuestionInActiveScope(q, useV1));
+        .filter(q => Boolean(q) && isQuestionInActiveScope(q, activeScope));
       return fisherYatesShuffle(pool).map(q => prepareShuffledQuestion(q));
     }
 
@@ -2784,7 +2892,8 @@
       const store = loadStore();
       const bankProg = getBankProgress(store);
       const srcCounts = getBankSourceCounts();
-      const includeV1 = bankProg.includeV1;
+      const scope = bankProg.scope;
+      const scopeLabel = bankProg.scopeLabel;
       const activeQuestions = bankProg.activeQuestions;
       const totalQuestions = bankProg.totalBank;
       const mistakeCount = Object.keys(store.wrongQuestions).length;
@@ -2796,13 +2905,16 @@
       const domainRowsHtml = DOMAIN_QUOTAS.map(dq => {
         const bankCount = bankProg.domainTotals[dq.key] ?? 0;
         const remCount = bankProg.domainRemaining[dq.key] ?? 0;
+        const quotaDisplay = scope === 'v1'
+          ? (bankProg.remainingCount <= 50 ? `本輪抽 ${remCount} 題` : `比例配額 ${bankProg.plannedDomainQuotas[dq.key] ?? 0} 題`)
+          : `配比 ${dq.draw} 題`;
         return `
           <div class="domain-item">
             <div class="domain-name">${escapeHtml(dq.key)}</div>
             <div class="domain-counts">
               <span class="pill pill-slate">題庫 ${bankCount} 題</span>
               <span class="pill ${remCount === 0 ? 'pill-green' : 'pill-amber'}">剩餘未答 ${remCount} 題</span>
-              <span class="pill pill-blue">配比 ${dq.draw} 題</span>
+              <span class="pill pill-blue">${quotaDisplay}</span>
             </div>
           </div>
         `;
@@ -2851,28 +2963,34 @@
         `;
       }
 
-      const v1ToggleHtml = srcCounts.v1Count > 0
+      const scopeDescMap = {
+        base: `目前僅使用原題庫（${srcCounts.baseCount} 題），每輪盡量依 10／10／10／20 配比抽題。切換範圍不會清除既有進度或錯題。`,
+        v1: `目前僅使用 V1 新增題目（${srcCounts.v1Count} 題），每輪依各範疇未答比例分配抽題。切換範圍不會清除既有進度或錯題。`,
+        all: `目前已啟用原題庫（${srcCounts.baseCount} 題）＋ V1 新增（${srcCounts.v1Count} 題），共 ${srcCounts.allCount} 題，每輪盡量依 10／10／10／20 配比抽題。切換範圍不會清除既有進度或錯題。`
+      };
+
+      const scopeSelectorHtml = srcCounts.v1Count > 0
         ? `
-          <section class="v1-toggle-card ${includeV1 ? 'is-enabled' : ''}" aria-label="題庫範圍開關">
-            <label class="v1-toggle-label" for="includeV1Toggle">
-              <div class="v1-toggle-info">
-                <div class="v1-toggle-title-row">
-                  <span class="v1-toggle-title">加入 V1 題目（+${srcCounts.v1Count} 題）</span>
-                  <span class="pill ${includeV1 ? 'pill-indigo' : 'pill-slate'}">
-                    ${includeV1 ? `已開啟・共 ${totalQuestions} 題` : `已關閉・僅原題庫 ${totalQuestions} 題`}
-                  </span>
-                </div>
-                <div class="v1-toggle-desc">
-                  ${includeV1
-                    ? `目前已啟用原題庫（${srcCounts.baseCount} 題）＋ V1 補充題庫（${srcCounts.v1Count} 題），抽題與進度以全部 ${totalQuestions} 題計算。切換開關不會清除既有進度或錯題。`
-                    : `目前僅使用原題庫（${srcCounts.baseCount} 題）；打開即可加入 ${srcCounts.v1Count} 題 V1 題目（共 ${srcCounts.allCount} 題）。切換開關不會清除既有進度或錯題。`}
-                </div>
-              </div>
-              <span class="switch-control">
-                <input type="checkbox" id="includeV1Toggle" ${includeV1 ? 'checked' : ''} aria-label="加入 V1 題目（+${srcCounts.v1Count} 題）">
-                <span class="switch-slider" aria-hidden="true"></span>
-              </span>
-            </label>
+          <section class="scope-selector-card" aria-label="題庫範圍選擇">
+            <div class="scope-selector-head">
+              <span class="scope-selector-title">選擇題庫範圍</span>
+              <span class="pill pill-indigo">目前模式：${escapeHtml(scopeLabel)}（${totalQuestions} 題）</span>
+            </div>
+            <div class="scope-btn-group" role="radiogroup" aria-label="題庫範圍三選一">
+              <button type="button" class="scope-option-btn ${scope === 'base' ? 'is-active' : ''}" data-scope="base" role="radio" aria-checked="${scope === 'base' ? 'true' : 'false'}">
+                <span class="scope-option-main">${scope === 'base' ? '✓ ' : ''}原題庫</span>
+                <span class="scope-option-count">（${srcCounts.baseCount} 題）</span>
+              </button>
+              <button type="button" class="scope-option-btn ${scope === 'v1' ? 'is-active' : ''}" data-scope="v1" role="radio" aria-checked="${scope === 'v1' ? 'true' : 'false'}">
+                <span class="scope-option-main">${scope === 'v1' ? '✓ ' : ''}V1 新增</span>
+                <span class="scope-option-count">（${srcCounts.v1Count} 題）</span>
+              </button>
+              <button type="button" class="scope-option-btn ${scope === 'all' ? 'is-active' : ''}" data-scope="all" role="radio" aria-checked="${scope === 'all' ? 'true' : 'false'}">
+                <span class="scope-option-main">${scope === 'all' ? '✓ ' : ''}全部</span>
+                <span class="scope-option-count">（${srcCounts.allCount} 題）</span>
+              </button>
+            </div>
+            <div class="scope-selector-desc">${scopeDescMap[scope]}</div>
           </section>
         `
         : '';
@@ -2882,7 +3000,7 @@
           <section class="bank-progress-card all-done" aria-label="全題庫完成狀態">
             <div class="bank-progress-head">
               <div>
-                <div style="font-size: 19px; font-weight: 900; color: var(--success);">🎉 恭喜！已完成全部 ${totalQuestions} 題！</div>
+                <div style="font-size: 19px; font-weight: 900; color: var(--success);">🎉 恭喜！已完成「${escapeHtml(scopeLabel)}」全部 ${totalQuestions} 題！</div>
                 <div class="bank-progress-metrics" style="margin-top: 6px;">
                   <span class="pill pill-green">已完成 ${bankProg.completedCount} / ${totalQuestions} 題</span>
                   <span class="pill pill-green">剩餘未答 0 題</span>
@@ -2900,7 +3018,7 @@
           <section class="bank-progress-card" aria-label="未答題庫整體進度">
             <div class="bank-progress-head">
               <div class="bank-progress-metrics">
-                <span style="font-size: 16px;">未答題庫進度（${includeV1 ? '原題庫 + V1' : '僅原題庫'}）</span>
+                <span style="font-size: 16px;">未答題庫進度（${escapeHtml(scopeLabel)}）</span>
                 <span class="pill pill-blue">已完成 ${bankProg.completedCount} / ${totalQuestions} 題（${bankPct}%）</span>
                 <span class="pill pill-amber">剩餘未答 ${bankProg.remainingCount} 題</span>
                 <span class="pill pill-indigo">本輪抽 ${bankProg.nextDrawCount} 題</span>
@@ -2911,17 +3029,22 @@
               <div class="progress-fill" style="width: ${bankPct}%;"></div>
             </div>
             <div class="muted" style="font-size: 12.5px; margin-top: 8px;">
-              練習模式與考試模式共用未答題庫進度：僅「答對」過的題目會移出未答題庫；答錯或未答的題目下一輪仍會被抽到。${bankProg.remainingCount < 50 ? `（目前剩餘未答不足 50 題，本輪將直接出完剩下的全部 ${bankProg.remainingCount} 題）` : ''}
+              練習模式與考試模式共用已答對紀錄：僅「答對」過的題目會移出未答題庫；答錯或未答的題目下一輪仍會被抽到。${bankProg.remainingCount < 50 ? `（目前範圍剩餘未答不足 50 題，本輪將直接出完剩下的全部 ${bankProg.remainingCount} 題）` : ''}
             </div>
           </section>
         `;
+
+      const ratioRuleText = scope === 'v1'
+        ? '依 V1 範圍各範疇未答比例分配，不重複已答對題目'
+        : '盡量維持 10／10／10／20 配比，不重複已答對題目';
 
       appEl.innerHTML = `
         <section class="hero">
           <div class="hero-tag">純靜態題庫網站・免登入・本機紀錄</div>
           <h1>AI 練習題庫</h1>
-          <p>人工智慧能力練習：目前啟用 ${totalQuestions} 題單選題詳解（${includeV1 ? `原題庫 ${srcCounts.baseCount} + V1 ${srcCounts.v1Count} 題` : `僅原題庫 ${srcCounts.baseCount} 題`}）與重點複習筆記。從未答題庫依測驗配比隨機抽題並打亂 A–D 選項順序。</p>
+          <p>人工智慧能力練習：目前模式為「${escapeHtml(scopeLabel)}」（共 ${totalQuestions} 題單選題詳解）與重點複習筆記。從未答題庫隨機抽題並打亂 A–D 選項順序。</p>
           <div class="hero-pills">
+            <span class="hero-pill">題庫範圍：${escapeHtml(scopeLabel)}（${totalQuestions} 題）</span>
             <span class="hero-pill">已完成：${bankProg.completedCount} / ${totalQuestions} 題</span>
             <span class="hero-pill">剩餘未答：${bankProg.remainingCount} 題</span>
             <span class="hero-pill">本輪抽：${bankProg.nextDrawCount} 題</span>
@@ -2930,7 +3053,7 @@
           </div>
         </section>
 
-        ${v1ToggleHtml}
+        ${scopeSelectorHtml}
 
         ${progressBannerHtml}
 
@@ -2942,7 +3065,7 @@
                 <span class="mode-chip blue">即時回饋・邊做邊學</span>
               </div>
               <ul class="mode-features">
-                <li>從未答題庫抽取 <strong>${bankProg.nextDrawCount} 題</strong>（盡量維持 10／10／10／20 配比，不重複已答對題目）。</li>
+                <li>從「${escapeHtml(scopeLabel)}」未答題庫抽取 <strong>${bankProg.nextDrawCount} 題</strong>（${ratioRuleText}）。</li>
                 <li>點選選項後<strong>立即顯示對錯</strong>、正確答案、詳細解析與關鍵觀念。</li>
                 <li>支援<strong>題號導覽格</strong>與<strong>跳到下一題未答</strong>；已作答題目鎖定不可修改。</li>
                 <li>答對即計入已完成進度；答錯自動加入錯題本並留在未答題庫。</li>
@@ -2960,7 +3083,7 @@
                 <span class="mode-chip indigo">擬真測驗・交卷後揭曉</span>
               </div>
               <ul class="mode-features">
-                <li>從未答題庫抽取 <strong>${bankProg.nextDrawCount} 題</strong>（滿分 100 分，<strong>70 分合格</strong>）。</li>
+                <li>從「${escapeHtml(scopeLabel)}」未答題庫抽取 <strong>${bankProg.nextDrawCount} 題</strong>（滿分 100 分，<strong>70 分合格</strong>）。</li>
                 <li>作答期間<strong>不顯示對錯、不揭露解答與解析</strong>，交卷前可隨時改答案。</li>
                 <li>支援<strong>上一題／下一題</strong>、<strong>題號導覽格</strong>與<strong>跳到下一題未答</strong>。</li>
                 <li>交卷後批改總分、各範疇正確率，並提供完整<strong>逐題檢討</strong>與篩選。</li>
@@ -2974,7 +3097,7 @@
 
         <section class="home-lower-grid">
           <div class="card">
-            <h2 class="section-title">題庫總數與四大範疇分佈</h2>
+            <h2 class="section-title">題庫總數與四大範疇分佈（${escapeHtml(scopeLabel)}）</h2>
             <div class="bank-summary-bar">
               <span class="bank-total">題庫總計：${totalQuestions} 題單選題</span>
               <span style="font-size: 13px; color: var(--text-secondary);">
@@ -3001,7 +3124,7 @@
                   <span class="pill ${mistakeCount > 0 ? 'pill-red' : 'pill-green'}">已累積 ${mistakeCount} 題</span>
                 </div>
                 <div style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">
-                  所有錯題、未答進度、V1 開關設定與成績僅儲存在您的瀏覽器本機，不會上傳至任何伺服器。
+                  所有錯題、未答進度、題庫範圍設定與成績僅儲存在您的瀏覽器本機，不會上傳至任何伺服器。
                 </div>
               </div>
 
@@ -3023,18 +3146,18 @@
         </section>
       `;
 
-      const v1ToggleEl = document.getElementById('includeV1Toggle');
-      if (v1ToggleEl) {
-        v1ToggleEl.addEventListener('change', (e) => {
-          const checked = Boolean(e.target.checked);
-          setIncludeV1(checked);
-          const nextTotal = checked ? srcCounts.allCount : srcCounts.baseCount;
-          showToast(checked
-            ? `已開啟 V1 題目（題庫共 ${nextTotal} 題）`
-            : `已關閉 V1 題目（僅原題庫 ${nextTotal} 題）`);
+      appEl.querySelectorAll('[data-scope]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextScope = normalizeQuestionScope(btn.getAttribute('data-scope'));
+          if (nextScope === scope) return;
+          setQuestionScope(nextScope);
+          const nextCount = nextScope === 'base'
+            ? srcCounts.baseCount
+            : (nextScope === 'v1' ? srcCounts.v1Count : srcCounts.allCount);
+          showToast(`已切換題庫範圍：${getScopeLabel(nextScope)}（共 ${nextCount} 題）`);
           render();
         });
-      }
+      });
 
       document.getElementById('startPracticeBtn').addEventListener('click', () => startPracticeMode());
       document.getElementById('startExamBtn').addEventListener('click', () => startExamMode());
@@ -3048,7 +3171,7 @@
       document.getElementById('clearStorageBtn').addEventListener('click', () => {
         openConfirmModal({
           title: '清除本機暫存資料？',
-          message: '這將會刪除瀏覽器 localStorage 中的「最近一次成績」、「歷史紀錄」、「已完成進度」、「V1 開關設定」與「所有錯題本紀錄」，此操作無法復原。確定要清除嗎？',
+          message: '這將會刪除瀏覽器 localStorage 中的「最近一次成績」、「歷史紀錄」、「已完成進度」、「題庫範圍設定」與「所有錯題本紀錄」，此操作無法復原。確定要清除嗎？',
           confirmText: '確定清除',
           cancelText: '取消',
           danger: true,
@@ -3128,7 +3251,7 @@
           </div>
 
           <div class="quiz-bank-strip">
-            <span>題庫進度（${bankProg.includeV1 ? '原題庫+V1' : '僅原題庫'}）：<strong>已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題</strong> ｜ <strong>剩餘未答 ${bankProg.remainingCount} 題</strong> ｜ <strong>本輪抽 ${total} 題</strong></span>
+            <span>題庫進度（${escapeHtml(bankProg.scopeLabel)}）：<strong>已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題</strong> ｜ <strong>剩餘未答 ${bankProg.remainingCount} 題</strong> ｜ <strong>本輪抽 ${total} 題</strong></span>
             ${isMistake ? `<span>錯題本目前剩餘：<strong>${Object.keys(loadStore().wrongQuestions).length} 題</strong></span>` : ''}
           </div>
 
@@ -3349,7 +3472,7 @@
           </div>
 
           <div class="quiz-bank-strip">
-            <span>題庫進度（${bankProg.includeV1 ? '原題庫+V1' : '僅原題庫'}）：<strong>已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題</strong> ｜ <strong>剩餘未答 ${bankProg.remainingCount} 題</strong> ｜ <strong>本輪抽 ${total} 題</strong></span>
+            <span>題庫進度（${escapeHtml(bankProg.scopeLabel)}）：<strong>已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題</strong> ｜ <strong>剩餘未答 ${bankProg.remainingCount} 題</strong> ｜ <strong>本輪抽 ${total} 題</strong></span>
             <span>交卷後才公布解答與計入進度</span>
           </div>
 
@@ -3501,7 +3624,7 @@
       const remainingMistakesNow = allMistakeIdsNow.filter(id => state.questionById.has(id)).length;
       const activeScopeMistakesNow = allMistakeIdsNow
         .map(id => state.questionById.get(id))
-        .filter(q => Boolean(q) && isQuestionInActiveScope(q, bankProg.includeV1)).length;
+        .filter(q => Boolean(q) && isQuestionInActiveScope(q, bankProg.scope)).length;
       const heroClass = isExam ? (res.passed ? 'passed' : 'failed') : 'practice';
 
       const catBarsHtml = res.categoryStats.map(cat => {
@@ -3669,7 +3792,7 @@
       let primaryActionBtnHtml = '';
       if (isMistake) {
         if (activeScopeMistakesNow > 0) {
-          primaryActionBtnHtml = `<button type="button" class="btn btn-primary" id="retrySameModeBtn">繼續重練剩餘錯題（${activeScopeMistakesNow} 題・${bankProg.includeV1 ? '原題庫+V1' : '僅原題庫'}）</button>`;
+          primaryActionBtnHtml = `<button type="button" class="btn btn-primary" id="retrySameModeBtn">繼續重練剩餘錯題（${activeScopeMistakesNow} 題・${escapeHtml(bankProg.scopeLabel)}）</button>`;
         }
       } else if (bankProg.remainingCount === 0) {
         primaryActionBtnHtml = `<button type="button" class="btn btn-success" id="resetProgressResultBtn">🎉 已完成全部 ${bankProg.totalBank} 題｜重置進度重新開始</button>`;
@@ -3698,7 +3821,7 @@
           ${statTilesHtml}
 
           <div style="margin-top: 14px; font-size: 13.5px; color: var(--text-secondary);">
-            全題庫總進度：<strong>已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題</strong> ｜ <strong>剩餘未答 ${bankProg.remainingCount} 題</strong>
+            題庫總進度（${escapeHtml(bankProg.scopeLabel)}）：<strong>已完成 ${bankProg.completedCount} / ${bankProg.totalBank} 題</strong> ｜ <strong>剩餘未答 ${bankProg.remainingCount} 題</strong>
             ${bankProg.remainingCount === 0 ? `（🎉 全部 ${bankProg.totalBank} 題已答對完成！）` : ''}
           </div>
         </section>
@@ -3749,8 +3872,8 @@
         retryBtn.addEventListener('click', () => {
           if (isMistake) {
             const round = drawWrongQuestionsRound();
-            if (round.length > 0) startPracticeMode(round, `錯題重練（${round.length} 題）`);
-            else showToast('目前啟用範圍內沒有剩餘錯題可重練');
+            if (round.length > 0) startPracticeMode(round, `錯題重練（${round.length} 題・${bankProg.scopeLabel}）`);
+            else showToast(`目前「${bankProg.scopeLabel}」範圍內沒有剩餘錯題可重練`);
           } else if (isExam) {
             startExamMode();
           } else {
@@ -3811,8 +3934,9 @@
       const examInfo = data.exam_info || {};
       const coreConcepts = data.core_concepts || {};
       const supp = data.supplementary_topics || {};
-      const includeV1 = isIncludeV1Enabled();
-      const activeQuestions = getActiveQuestions(includeV1);
+      const scope = getQuestionScope();
+      const scopeLabel = getScopeLabel(scope);
+      const activeQuestions = getActiveQuestions(scope);
       const categories = (data.categories || []).map(cat => {
         const catQs = activeQuestions.filter(q => q.category === cat.category);
         const subMap = new Map();
@@ -3858,11 +3982,11 @@
               <div><strong>測驗題型與題數：</strong>${escapeHtml(actual.total_questions || 50)} 題（${escapeHtml(actual.type || '單選題')}）</div>
               <div><strong>總分與及格門檻：</strong>滿分 ${escapeHtml(actual.total_score || 100)} 分，<strong>${escapeHtml(actual.passing_score || 70)} 分及格</strong></div>
               ${actual.duration_minutes ? `<div><strong>模擬測驗時長：</strong>${escapeHtml(actual.duration_minutes)} 分鐘</div>` : ''}
-              <div><strong>抽題配比說明：</strong>每輪隨機抽取 50 題單選題，四大範疇配比為 10／10／10／20（不滿 50 題則出完剩餘全部未答題目）。</div>
+              <div><strong>抽題配比說明：</strong>每輪隨機抽取 50 題單選題，原題庫與全部模式盡量維持 10／10／10／20 配比，V1 新增模式依各範疇未答比例分配（不滿 50 題則出完剩餘全部未答題目）。</div>
             </div>
           </div>
 
-          <h3 style="margin: 0 0 12px; font-size: 16px;">四大範疇與單元結構（目前啟用：${includeV1 ? '原題庫 + V1' : '僅原題庫'}，共 ${activeQuestions.length} 題）</h3>
+          <h3 style="margin: 0 0 12px; font-size: 16px;">四大範疇與單元結構（目前模式：${escapeHtml(scopeLabel)}，共 ${activeQuestions.length} 題）</h3>
           <div class="concept-grid">
             ${catDetailsHtml}
           </div>
@@ -4041,7 +4165,8 @@
 
     function renderMistakes() {
       const store = loadStore();
-      const includeV1 = Boolean(store.includeV1);
+      const scope = getQuestionScope(store);
+      const scopeLabel = getScopeLabel(scope);
       const entries = Object.values(store.wrongQuestions)
         .map(rec => ({ rec, q: state.questionById.get(Number(rec.id)) }))
         .filter(item => Boolean(item.q))
@@ -4049,7 +4174,7 @@
 
       const baseEntries = entries.filter(item => getQuestionSource(item.q) === 'base');
       const v1Entries = entries.filter(item => getQuestionSource(item.q) === 'v1');
-      const activeScopeEntries = entries.filter(item => isQuestionInActiveScope(item.q, includeV1));
+      const activeScopeEntries = entries.filter(item => isQuestionInActiveScope(item.q, scope));
 
       const filtered = entries.filter(item => {
         if (state.mistakeCategory === 'ALL') return true;
@@ -4065,7 +4190,7 @@
         `
         : filtered.map(({ rec, q }) => {
             const expanded = state.mistakeExpandedIds.has(q.id);
-            const inScope = isQuestionInActiveScope(q, includeV1);
+            const inScope = isQuestionInActiveScope(q, scope);
             const optsHtml = LETTERS.map(letter => {
               const isAns = letter === q.answer;
               const cls = expanded && isAns ? 'option-btn is-correct' : 'option-btn';
@@ -4083,7 +4208,7 @@
                 <div class="question-meta">
                   <span class="pill pill-red">累計錯誤 ${rec.wrongCount || 1} 次</span>
                   ${getSourceBadgeHtml(q)}
-                  ${!inScope ? '<span class="pill pill-amber">目前開關未啟用（不列入本次重練）</span>' : ''}
+                  ${!inScope ? '<span class="pill pill-amber">非目前範圍（不列入本次重練）</span>' : ''}
                   <span class="pill pill-blue">${escapeHtml(q.category)}</span>
                   <span class="pill pill-slate">${escapeHtml(q.subcategory)}</span>
                   <span class="pill ${getDifficultyPillClass(q.difficulty)}">難度：${escapeHtml(q.difficulty)}</span>
@@ -4124,26 +4249,32 @@
             `;
           }).join('');
 
-      const scopeNoticeHtml = (entries.length > 0 && activeScopeEntries.length === 0)
-        ? `
+      let scopeNoticeHtml = '';
+      if (entries.length > 0 && activeScopeEntries.length === 0) {
+        const hintDetail = scope === 'base'
+          ? `錯題本中的 ${v1Entries.length} 題皆屬 V1 新增題目，若要重練請先回首頁切換為「V1 新增」或「全部」模式。`
+          : (scope === 'v1'
+              ? `錯題本中的 ${baseEntries.length} 題皆屬原題庫題目，若要重練請先回首頁切換為「原題庫」或「全部」模式。`
+              : '');
+        scopeNoticeHtml = `
           <div class="mistakes-scope-alert" role="status">
-            目前啟用範圍（僅原題庫）內沒有可重練的錯題；錯題本中的 ${v1Entries.length} 題皆屬 V1 題目。若要重練 V1 錯題，請先返回首頁開啟「加入 V1 題目」開關。
+            目前選擇模式「${escapeHtml(scopeLabel)}」範圍內沒有可重練的錯題。${hintDetail}
           </div>
-        `
-        : '';
+        `;
+      }
 
       appEl.innerHTML = `
         <section class="card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
             <div>
               <h1 class="section-title" style="margin:0;">錯題本（共 ${entries.length} 題）</h1>
-              <div class="muted" style="font-size:13.5px;">保留全部錯題紀錄（原題庫 ${baseEntries.length} 題 ／ V1 ${v1Entries.length} 題），不因 V1 開關切換而消失。</div>
+              <div class="muted" style="font-size:13.5px;">保留全部錯題，不因切換題庫範圍而消失｜<strong>原題庫 ${baseEntries.length} 題 ／ V1 新增 ${v1Entries.length} 題</strong></div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               ${entries.length > 0
                 ? `<button type="button" class="btn btn-primary btn-sm" id="practiceMistakesBtn" ${activeScopeEntries.length === 0 ? 'disabled' : ''}>
                     ${activeScopeEntries.length > 0
-                      ? `錯題重練（${activeScopeEntries.length} 題・${includeV1 ? '原題庫+V1' : '僅原題庫'}）`
+                      ? `錯題重練（${activeScopeEntries.length} 題・${escapeHtml(scopeLabel)}）`
                       : '目前範圍內無錯題可重練'}
                   </button>`
                 : ''}
@@ -4154,10 +4285,10 @@
 
           <div class="mistakes-scope-bar">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <strong>目前 V1 開關狀態：</strong>
-              <span class="pill ${includeV1 ? 'pill-indigo' : 'pill-slate'}">
-                ${includeV1 ? '已開啟（原題庫 + V1）' : '已關閉（僅原題庫）'}
-              </span>
+              <strong>目前選擇模式：</strong>
+              <span class="pill pill-indigo">${escapeHtml(scopeLabel)}</span>
+              <span class="pill pill-slate">原題庫 ${baseEntries.length} 題</span>
+              <span class="pill pill-slate">V1 新增 ${v1Entries.length} 題</span>
             </div>
             <div>
               目前範圍內可重練：<strong>${activeScopeEntries.length}</strong> / ${entries.length} 題
@@ -4185,9 +4316,9 @@
         practiceMistakesBtn.addEventListener('click', () => {
           const round = drawWrongQuestionsRound();
           if (round.length > 0) {
-            startPracticeMode(round, `錯題重練（${round.length} 題・${includeV1 ? '原題庫+V1' : '僅原題庫'}）`);
+            startPracticeMode(round, `錯題重練（${round.length} 題・${scopeLabel}）`);
           } else {
-            showToast('目前啟用範圍內沒有錯題可重練');
+            showToast(`目前「${scopeLabel}」範圍內沒有錯題可重練`);
           }
         });
       }
@@ -4195,7 +4326,7 @@
       document.getElementById('clearStorageMistakesBtn').addEventListener('click', () => {
         openConfirmModal({
           title: '清除本機暫存資料？',
-          message: '這將會刪除瀏覽器 localStorage 中儲存的所有錯題紀錄、已完成進度、V1 開關設定與最近成績，無法復原。確定要清除嗎？',
+          message: '這將會刪除瀏覽器 localStorage 中儲存的所有錯題紀錄、已完成進度、題庫範圍設定與最近成績，無法復原。確定要清除嗎？',
           confirmText: '確定清除',
           cancelText: '取消',
           danger: true,
